@@ -1,0 +1,29 @@
+# Fly.io settings. The app name is passed on the command line; see HOSTING.md.
+primary_region = "bom" # Mumbai
+
+[env]
+  PORT = "8787"
+  DATABASE_PATH = "/data/planner.db"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  # Sleeps when nobody is using it, and wakes on the next visit or sync.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/health"
+
+[[mounts]]
+  source = "planner_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

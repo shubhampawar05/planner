@@ -1,0 +1,33 @@
+.scene {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--scene-h);
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(#000 68%, transparent);
+}
+.scene > svg:not(.cloud) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene polygon, .scene path, .scene rect, .scene ellipse, .scene circle { transition: fill 0.9s, stroke 0.9s; }
+.scene-front { filter: blur(9px); opacity: 0.9; }
+.scene-grain {
+  position: absolute; inset: 0; opacity: 0.16; mix-blend-mode: soft-light;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.cloud { position: absolute; opacity: 0.75; animation: drift 120s ease-in-out infinite alternate; will-change: transform; }
+@keyframes drift { from { transform: translateX(-90px); } to { transform: translateX(130px); } }
+
+.particles { position: absolute; inset: 0; }
+.particles i { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff; opacity: 0; animation: float 14s linear infinite; }
+.particles.dust i { background: #ffe6cf; }
+.particles.fireflies i { background: #ffe58a; box-shadow: 0 0 10px 2px #ffe58a99; }
+.particles.petals i { width: 10px; height: 7px; border-radius: 80% 20% 70% 30%; background: #fbc4d8; animation-name: fall; }
+.particles.snow i { width: 6px; height: 6px; animation-name: fall; }
+.particles.gulls i { width: 30px; background: none; color: #ffffffd9; border-radius: 0; animation-name: glide; animation-duration: 40s !important; }
+@keyframes float { 0% { transform: translate(0, 30px); opacity: 0; } 30%, 70% { opacity: 0.8; } 100% { transform: translate(40px, -60px); opacity: 0; } }
+@keyframes fall { 0% { transform: translate(0, -80px); opacity: 0; } 20%, 80% { opacity: 0.9; } 100% { transform: translate(-90px, 260px) rotate(300deg); opacity: 0; } }
+@keyframes glide { 0% { transform: translate(-60px, 10px); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translate(320px, -30px); opacity: 0; } }
+
+.climber-body { animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+.flag { animation: wave 1.8s ease-in-out infinite; }
+@keyframes wave { 50% { transform: scaleX(0.82); } }

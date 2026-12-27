@@ -1,0 +1,81 @@
+# Architecture
+
+## Shape
+
+```
+Browser (works alone, offline)                     Optional
+┌──────────────────────────────────────┐           ┌─────────────────────────┐
+│ React pages → repo.ts → IndexedDB    │  HTTPS    │ Node server             │
+│                    └→ outbox → sync ─┼──────────→│ encrypted rows (SQLite) │
+└──────────────────────────────────────┘ encrypted │ + serves the built app  │
+                                                   └─────────────────────────┘
+```
+
+IndexedDB is always the source the UI reads. The server only relays encrypted records between a person's devices.
+
+## Decisions
+
+| Decision | Why |
+|---|---|
+| React + TypeScript + Vite | Highly interactive, no need for server rendering |
+| IndexedDB through Dexie | Holds photos, live queries, transactions, updates across tabs |
+| All tables except photos held in memory by `DataProvider` | One person's year is small; removes per-widget loading flicker |
+| Plain CSS with custom properties | Two user colours drive the entire theme at run time |
+| Hash router, about 20 lines | 10 flat pages; works on any static host with no rewrites |
+| Scenes as SVG components, one colour grade per time of day | 5 landscapes × 4 times without 20 separate drawings |
+| Sounds generated with Web Audio | No audio files or licences |
+| Server on built-in `node:http` and `node:sqlite` | No server dependencies |
+| Pairing code instead of accounts | No email or password to store |
+| End-to-end encryption | A journal should not be readable by whoever hosts the server |
+
+## Data model
+
+Every record has `id`, `updatedAt` and, once deleted, `deleted: 1` (kept so the deletion can sync). Amounts are integer hundredths. Dates are local `YYYY-MM-DD` strings.
+
+| Table | Id | Fields |
+|---|---|---|
+| settings | key | value (profile, theme, scene, goals for health, jar, block layouts) |
+| goals | random | title, note, current, target, step, unit, order |
+| habits | random | name, emoji, color, order |
+| ticks | `habitId:date` | habitId, date |
+| todos | random | text, date, done, order |
+| days | `date:kind` | date, kind (mood, journal, water, sleep, steps), value |
+| plans | random | date, time, title, note, color |
+| workouts | random | date, type, minutes |
+| meals | `date:slot` | date, slot, text |
+| groceries | random | text, done, order |
+| deposits | random | date, amount |
+| transactions | random | date, type, amount, category, note |
+| content | random | title, platform, status, date, notes |
+| board | random | kind, photoId, text, x, y, w, rot, z |
+| photos | random | data (resized image data URL) |
+| reviews | `month:field` | month, field, value |
+
+Relations: tick → habit, board → photo. Deleting a habit deletes its ticks; deleting a photo item deletes the photo. Local-only tables: `outbox`, `local`.
+
+Fixed ids (`date:kind`) mean two devices filling in the same day merge rather than duplicate.
+
+## Write path
+
+All writes go through `src/db/repo.ts`. In one transaction it stamps `updatedAt = max(now, previous + 1)`, stores the record and adds it to the outbox. Nothing else writes to the database.
+
+## Sync protocol
+
+The pairing code is 160 random bits. HKDF derives from it a space id, an access token, an encryption key and a key for naming records. The code itself never leaves the device.
+
+| Call | Purpose |
+|---|---|
+| `PUT /api/spaces/:id` | Create the space |
+| `GET /api/spaces/:id/changes?since=` | Records after a cursor, paged |
+| `POST /api/spaces/:id/changes` | Upload; a record is stored only if newer |
+| `DELETE /api/spaces/:id` | Remove the synced copy |
+
+Each round pulls, then pushes. On an equal timestamp the server's copy wins, so devices converge. The server sees record sizes and times, not content or table names.
+
+## Points
+
+10 per habit tick, 10 per workout, 5 per finished to-do, 5 per mood, 5 per journal entry, 5 for 8 glasses. Level = `floor(sqrt(points / 150)) + 1`. Always computed, never stored.
+
+## Security
+
+Access tokens are stored hashed and compared in constant time. Request and storage sizes are capped. New spaces can be closed with `ALLOW_NEW_SPACES=false`. The server sends a strict Content-Security-Policy. User text is only rendered through React, and backups are validated before import.
