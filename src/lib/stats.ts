@@ -1,4 +1,4 @@
-import type { DayEntry, DayKind, Goal, Tick, Todo, Workout } from '../db/types'
+import type { DayEntry, DayKind, Goal, Habit, Tick, Todo, Workout } from '../db/types'
 import { addDays } from './dates'
 import { GLASSES_PER_DAY } from '../config'
 
@@ -11,6 +11,24 @@ export function streak(dates: Set<string>, today: string): number {
     day = addDays(day, -1)
   }
   return n
+}
+
+/**
+ * Share of habit days kept, in percent, or null when there were none.
+ * A habit counts from the day it was added until the day it was archived; a tick outside that still counts.
+ */
+export function habitsKept(habits: Habit[], ticks: Tick[], days: string[]): number | null {
+  const ticked = new Set(ticks.map((t) => t.id))
+  let kept = 0
+  let possible = 0
+  for (const h of habits) {
+    for (const day of days) {
+      const on = ticked.has(`${h.id}:${day}`)
+      if (on) kept++
+      if (on || (day >= (h.created ?? '') && (!h.archived || day < h.archived))) possible++
+    }
+  }
+  return possible ? Math.round((kept / possible) * 100) : null
 }
 
 export const last7 = (today: string): string[] => Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))

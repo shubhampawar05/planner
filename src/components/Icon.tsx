@@ -16,6 +16,7 @@ const P: Record<string, string> = {
   plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12.500l4.500 4.500L19 7.500', x: 'M6 6l12 12M18 6L6 18',
   left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', menu: 'M4 7h16M4 12h16M4 17h16',
+  archive: 'M3 5h18v4H3zM5 9v11h14V9M10 13h4',
   photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15.500 9h.01', note: 'M5 4h14v10l-5 6H5zM14 20v-6h5', copy: 'M8 8h12v12H8zM16 8V4H4v12h4', sync: 'M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5',
 }
 export type IconName = string

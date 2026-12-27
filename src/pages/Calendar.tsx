@@ -37,18 +37,35 @@ function PlanForm({ plan, date, onDone }: { plan?: Plan; date: string; onDone: (
   )
 }
 
-export function Calendar() {
+/** Plans and dated content for any day, with the forms that edit them. */
+export function useAgenda() {
   const d = useData()
-  const { today } = useNow()
-  const [month, setMonth] = useState(monthOf(today))
-  const [day, setDay] = useState<string | null>(null)
   const [plan, setPlan] = useState<Plan | null>(null)
   const [post, setPost] = useState<ContentItem | null>(null)
-  const weekStart = d.get('weekStart')
   const on = (date: string) => [
     ...d.plans.filter((p) => p.date === date).sort((a, b) => a.time.localeCompare(b.time)).map((p) => ({ id: p.id, time: p.time, title: p.title, color: p.color, open: () => setPlan(p) })),
     ...d.content.filter((c) => c.date === date).map((c) => ({ id: c.id, time: '', title: c.title, color: '#a48fe6', open: () => setPost(c) })),
   ]
+  const forms = (
+    <>
+      {plan && <Dialog title="Edit plan" onClose={() => setPlan(null)}><PlanForm plan={plan} date={plan.date} onDone={() => setPlan(null)} /></Dialog>}
+      {post && <ContentForm item={post} onClose={() => setPost(null)} />}
+    </>
+  )
+  return { on, forms }
+}
+
+export function AgendaList({ items }: { items: ReturnType<ReturnType<typeof useAgenda>['on']> }) {
+  return <ul className="list">{items.map((p) => <li key={p.id}><button type="button" className="line-btn" onClick={p.open}><i className="dot" style={{ background: p.color }} /><span>{p.title}</span><small>{p.time}</small></button></li>)}</ul>
+}
+
+export function Calendar() {
+  const d = useData()
+  const { on, forms } = useAgenda()
+  const { today } = useNow()
+  const [month, setMonth] = useState(monthOf(today))
+  const [day, setDay] = useState<string | null>(null)
+  const weekStart = d.get('weekStart')
   const count = d.plans.filter((p) => monthOf(p.date) === month).length
   return (
     <>
@@ -75,13 +92,12 @@ export function Calendar() {
       </section>
       {day && (
         <Dialog title={longDate(day)} onClose={() => setDay(null)}>
-          {on(day).length ? <ul className="list">{on(day).map((p) => <li key={p.id}><button type="button" className="line-btn" onClick={() => { setDay(null); p.open() }}><i className="dot" style={{ background: p.color }} /><span>{p.title}</span><small>{p.time}</small></button></li>)}</ul> : <Empty>Nothing planned yet.</Empty>}
+          {on(day).length ? <AgendaList items={on(day).map((p) => ({ ...p, open: () => { setDay(null); p.open() } }))} /> : <Empty>Nothing planned yet.</Empty>}
           <h3>Add a plan</h3>
           <PlanForm date={day} onDone={() => setDay(null)} />
         </Dialog>
       )}
-      {plan && <Dialog title="Edit plan" onClose={() => setPlan(null)}><PlanForm plan={plan} date={plan.date} onDone={() => setPlan(null)} /></Dialog>}
-      {post && <ContentForm item={post} onClose={() => setPost(null)} />}
+      {forms}
     </>
   )
 }

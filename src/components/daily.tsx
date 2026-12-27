@@ -92,16 +92,18 @@ export function DayDialog({ date, onClose }: { date: string; onClose: () => void
   const { today } = useNow()
   const todos = d.todos.filter((t) => t.date === date)
   const plans = d.plans.filter((p) => p.date === date)
+  const ticked = (id: string) => d.ticks.some((t) => t.id === `${id}:${date}`)
+  const habits = d.allHabits.filter((h) => !h.archived || date < h.archived || ticked(h.id))
   return (
     <Dialog title={longDate(date)} onClose={onClose}>
       {date > today ? <Empty>This day hasn't happened yet. You can add its mood and journal when it comes.</Empty> : (
         <>
           <h3>Mood</h3><MoodPicker date={date} />
           <h3>Journal</h3><Journal date={date} rows={4} />
-          {d.habits.length > 0 && <h3>Habits</h3>}
+          {habits.length > 0 && <h3>Habits</h3>}
           <ul className="list">
-            {d.habits.map((h) => (
-              <li key={h.id} className="item"><Tick color={h.color} on={d.ticks.some((t) => t.id === `${h.id}:${date}`)} label={h.name} onChange={() => save(repo.toggleTick(h.id, date))} /><span>{h.emoji} {h.name}</span></li>
+            {habits.map((h) => (
+              <li key={h.id} className="item"><Tick color={h.color} on={ticked(h.id)} label={h.name} onChange={() => save(repo.toggleTick(h.id, date))} /><span>{h.emoji} {h.name}</span></li>
             ))}
           </ul>
         </>

@@ -31,7 +31,7 @@ export function Setup() {
   const [colors, setColors] = useState([THEMES[0].c1, THEMES[0].c2])
   const [existing, setExisting] = useState(false)
   const [busy, setBusy] = useState(false)
-  const { hour } = useNow()
+  const { hour, today } = useNow()
 
   const pick = (c: string[]) => { setColors(c); applyTheme(c[0], c[1]) }
   const list = (values: string[], set: (v: string[]) => void, noun: string, placeholders: string[]) => values.map((v, i) => (
@@ -63,14 +63,12 @@ export function Setup() {
     setBusy(true)
     const changes: { table: TableName; rec: { id: string } }[] = []
     goals.map((g) => g.trim()).filter(Boolean).forEach((title, order) => changes.push({ table: 'goals', rec: { id: newId(), title, note: '', current: 0, target: 100, step: 5, unit: '%', order } as never }))
-    habits.map((h) => h.trim()).filter(Boolean).forEach((h, order) => changes.push({ table: 'habits', rec: { id: newId(), name: h, emoji: emojiFor(h), color: HABIT_COLORS[order], order } as never }))
+    habits.map((h) => h.trim()).filter(Boolean).forEach((h, order) => changes.push({ table: 'habits', rec: { id: newId(), name: h, emoji: emojiFor(h), color: HABIT_COLORS[order], order, created: today } as never }))
     const settings = { c1: colors[0], c2: colors[1], theme: 'mine', currency: guessCurrency(navigator.language), word: word.trim(), name: name.trim() }
     for (const [id, value] of Object.entries(settings)) changes.push({ table: 'settings', rec: { id, value } as never })
     try {
       await repo.write(changes)
       play('cheer')
-      // Asks the browser not to clear the planner when the disk fills up.
-      void navigator.storage?.persist?.()
     } catch (e) {
       setBusy(false)
       save(Promise.reject(e))

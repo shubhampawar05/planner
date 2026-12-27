@@ -8,6 +8,7 @@ import { PageHead } from '../components/PageHead'
 import { DraftArea, save, Stepper } from '../components/ui'
 import { addMonths, daysInMonth, monthName, monthOf } from '../lib/dates'
 import { formatMoney } from '../lib/money'
+import { habitsKept } from '../lib/stats'
 
 const QUESTIONS = [
   { id: 'well', q: 'What went well?' },
@@ -28,14 +29,12 @@ export function Reset() {
   )
 
   const inMonth = <T extends { date: string }>(rows: T[]) => rows.filter((r) => monthOf(r.date) === month)
-  const past = daysInMonth(month).filter((x) => x <= today).length
-  const possible = past * d.habits.length
-  const ticks = inMonth(d.ticks).length
+  const kept = habitsKept(d.allHabits, d.ticks, daysInMonth(month).filter((x) => x <= today))
   const todos = inMonth(d.todos)
   const moods = inMonth(d.days).filter((x) => x.kind === 'mood').map((x) => Number(x.value))
   const saved = inMonth(d.deposits).reduce((s, x) => s + x.amount, 0)
   const stats = [
-    ['Habits kept', possible ? `${Math.min(100, Math.round((ticks / possible) * 100))}%` : '–'],
+    ['Habits kept', kept === null ? '–' : `${kept}%`],
     ['To-dos done', todos.length ? `${todos.filter((t) => t.done).length}/${todos.length}` : '–'],
     ['Workouts', String(inMonth(d.workouts).length)],
     ['Journal days', String(inMonth(d.days).filter((x) => x.kind === 'journal').length)],

@@ -35,6 +35,9 @@ const DEFAULTS: SettingsShape = {
 }
 
 interface Data extends Loaded {
+  /** Habits in use. `allHabits` also has the archived ones, for looking back. */
+  habits: Tables['habits'][]
+  allHabits: Tables['habits'][]
   get: <K extends keyof SettingsShape>(key: K) => SettingsShape[K]
   raw: (key: string) => unknown
   /** A day's mood, journal, water, sleep or steps. */
@@ -67,6 +70,8 @@ export function DataProvider({ children, loading, failed }: { children: ReactNod
     const days = new Map(t.days.map((d) => [d.id, d.value]))
     return {
       ...t,
+      habits: t.habits.filter((h) => !h.archived),
+      allHabits: t.habits,
       get: (key) => (settings.get(key) ?? DEFAULTS[key]) as never,
       raw: (key) => settings.get(key),
       day: (date, kind) => days.get(`${date}:${kind}`),

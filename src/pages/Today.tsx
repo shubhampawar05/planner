@@ -14,6 +14,7 @@ import { greetingAt, longDate, PHASES, phaseAt } from '../lib/dates'
 import { play } from '../lib/sound'
 import { last7, level, points, streak } from '../lib/stats'
 import { SceneThumb } from '../scene/Scene'
+import { AgendaList, useAgenda } from './Calendar'
 
 function HabitCard({ habit, dates, today }: { habit: Habit; dates: Set<string>; today: string }) {
   const on = dates.has(today)
@@ -61,6 +62,12 @@ function Todos({ today }: { today: string }) {
   )
 }
 
+function Plans({ today }: { today: string }) {
+  const { on, forms } = useAgenda()
+  const items = on(today)
+  return <>{items.length ? <AgendaList items={items} /> : <Empty>Nothing planned for today.</Empty>}{forms}</>
+}
+
 const PHASE_NAMES = { sunrise: 'Sunrise', day: 'Daytime', sunset: 'Sunset', night: 'Night' }
 
 export function Today() {
@@ -105,6 +112,7 @@ export function Today() {
       </header>
       <Blocks page="today" blocks={[
         { id: 'habits', title: "Today's habits", size: 'full', hint: <><span>every tick takes you higher</span> <span data-testid="habit-count">{count}</span></>, body: <Habits byHabit={byHabit} today={today} /> },
+        { id: 'plans', title: "Today's plans", size: 'full', hint: <a href="#/calendar">Open calendar</a>, body: <Plans today={today} /> },
         { id: 'todos', title: 'To-do', size: 'm', body: <Todos today={today} /> },
         { id: 'mood', title: 'Mood', size: 'm', hint: 'how was today?', body: <MoodPicker date={today} /> },
         { id: 'journal', title: 'Journal', size: 'm', hint: 'saves as you type', body: <Journal date={today} /> },

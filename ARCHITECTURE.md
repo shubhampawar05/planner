@@ -36,7 +36,7 @@ Every record has `id`, `updatedAt` and, once deleted, `deleted: 1` (kept so the 
 |---|---|---|
 | settings | key | value (profile, theme, scene, goals for health, jar, block layouts) |
 | goals | random | title, note, current, target, step, unit, order |
-| habits | random | name, emoji, color, order |
+| habits | random | name, emoji, color, order, created, archived |
 | ticks | `habitId:date` | habitId, date |
 | todos | random | text, date, done, order |
 | days | `date:kind` | date, kind (mood, journal, water, sleep, steps), value |
@@ -51,7 +51,7 @@ Every record has `id`, `updatedAt` and, once deleted, `deleted: 1` (kept so the 
 | photos | random | data (resized image data URL) |
 | reviews | `month:field` | month, field, value |
 
-Relations: tick → habit, board → photo. Deleting a habit deletes its ticks; deleting a photo item deletes the photo. Local-only tables: `outbox`, `local`.
+Relations: tick → habit, board → photo. Archiving a habit keeps its ticks; deleting an archived one deletes them; deleting a photo item deletes the photo. Local-only tables: `outbox`, `local`.
 
 Fixed ids (`date:kind`) mean two devices filling in the same day merge rather than duplicate.
 
@@ -71,6 +71,10 @@ The pairing code is 160 random bits. HKDF derives from it a space id, an access 
 | `DELETE /api/spaces/:id` | Remove the synced copy |
 
 Each round pulls, then pushes. On an equal timestamp the server's copy wins, so devices converge. The server sees record sizes and times, not content or table names.
+
+## Updates
+
+A new version is downloaded in the background and offered in a message; the page reloads only when **Update** is pressed, in that tab only (`src/update.ts`). Otherwise it starts once every tab is closed.
 
 ## Points
 
