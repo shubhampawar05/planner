@@ -4,8 +4,9 @@ import type { Todo } from '../db/types'
 import { play } from '../lib/sound'
 import { confetti } from '../lib/confetti'
 import { longDate } from '../lib/dates'
+import { todosOn } from '../lib/todos'
 import { useData, useNow } from './data'
-import { Dialog, DraftArea, EditableText, Empty, IconButton, removeWithUndo, save, Tick } from './ui'
+import { Dialog, DraftArea, EditableText, Empty, IconButton, removeWithUndo, save, Tick, toast } from './ui'
 
 const MOUTHS = ['M8 17Q12 12 16 17', 'M8.500 16.500Q12 14.500 15.500 16.500', 'M8.500 15.500H15.500', 'M8 14.500Q12 18 16 14.500', 'M7.500 13.500Q12 20.500 16.500 13.500Z']
 export const Face = ({ mood, size = 40 }: { mood: number; size?: number }) => (
@@ -34,32 +35,47 @@ export function Journal({ date, rows = 5 }: { date: string; rows?: number }) {
   return <DraftArea key={date} className="journal" rows={rows} value={text} aria-label="Journal" placeholder="A few lines about the day" maxLength={5000} onSave={(v) => { if (v !== text) save(repo.setDay(date, 'journal', v.trim() ? v : null)) }} />
 }
 
-export function TodoItem({ todo, earlier }: { todo: Todo; earlier?: boolean }) {
+/** Ends a repeating to-do from today on. Days already ticked keep their record. */
+export function stopRepeat(id: string, today: string) {
+  play('untick')
+  save(repo.patch('todos', id, { until: today }).then(() => toast('It will not repeat again', { action: { label: 'Undo', run: () => save(repo.patch('todos', id, { until: undefined })) } })))
+}
+
+export function TodoItem({ todo, move, when }: { todo: Todo; move?: boolean; when?: string }) {
   const d = useData()
   const { today } = useNow()
   const toggle = () => {
-    save(repo.patch('todos', todo.id, (t) => ({ done: !t.done })))
-    const mine = d.todos.filter((t) => t.date === today)
+    save(todo.repeatId ? repo.toggleRepeat(todo.repeatId, todo.date) : repo.patch('todos', todo.id, (t) => ({ done: !t.done })))
+    const mine = todosOn(d.todos, d.repeats, today)
     if (!todo.done && todo.date === today && mine.every((t) => t.done || t.id === todo.id)) { confetti(); play('cheer') }
+  }
+  const stored = todo.updatedAt > 0
+  const rule = d.repeats.find((r) => r.id === todo.repeatId && !r.until)
+  const rename = async (text: string) => {
+    if (rule) await repo.patch('todos', rule.id, { text })
+    if (stored) await repo.patch('todos', todo.id, { text })
   }
   return (
     <li className={`item ${todo.done ? 'done' : ''}`}>
       <Tick on={todo.done} label={todo.text} onChange={toggle} />
-      <EditableText value={todo.text} label="to-do" onSave={(text) => save(repo.patch('todos', todo.id, { text }))} />
-      {earlier && <button type="button" className="btn small" onClick={() => save(repo.patch('todos', todo.id, { date: today }))}>Move to today</button>}
-      <IconButton icon="trash" label={`Delete ${todo.text}`} onClick={() => removeWithUndo(repo.remove({ table: 'todos', ids: [todo.id] }), 'To-do')} />
+      <EditableText value={todo.text} label="to-do" onSave={(text) => save(rename(text))} />
+      {rule && <small>repeats</small>}{when && <small>{when}</small>}
+      {move && <button type="button" className="btn small" onClick={() => save(repo.patch('todos', todo.id, { date: today }))}>Move to today</button>}
+      {rule ? todo.date >= today && <IconButton icon="trash" label={`Stop repeating ${todo.text}`} onClick={() => stopRepeat(rule.id, today)} />
+        : stored && <IconButton icon="trash" label={`Delete ${todo.text}`} onClick={() => removeWithUndo(repo.remove({ table: 'todos', ids: [todo.id] }), 'To-do')} />}
     </li>
   )
 }
 
 export function WaterGlass({ date }: { date: string }) {
   const count = Number(useData().day(date, 'water') ?? 0)
+  const { today } = useNow()
   const full = count >= GLASSES_PER_DAY
   const level = 112 - (count / GLASSES_PER_DAY) * 92
   const add = () => { if (!full) { play(count + 1 === GLASSES_PER_DAY ? 'cheer' : 'water'); save(repo.bumpDay(date, 'water', 1, GLASSES_PER_DAY)) } }
   return (
     <div className="water">
-      <button type="button" className="glass" aria-label={full ? 'Glass is full for today' : 'Add a glass of water'} aria-disabled={full} onClick={add}>
+      <button type="button" className="glass" aria-label={full ? `Glass is full for ${date === today ? 'today' : 'this day'}` : 'Add a glass of water'} aria-disabled={full} onClick={add}>
         <svg viewBox="0 0 110 132" aria-hidden="true">
           <defs>
             <clipPath id="glass-in"><path d="M15 16H95L87 114Q86 120 80 120H30Q24 120 23 114Z" /></clipPath>
@@ -90,7 +106,7 @@ export function WaterGlass({ date }: { date: string }) {
 export function DayDialog({ date, onClose }: { date: string; onClose: () => void }) {
   const d = useData()
   const { today } = useNow()
-  const todos = d.todos.filter((t) => t.date === date)
+  const todos = todosOn(d.todos, d.repeats, date)
   const plans = d.plans.filter((p) => p.date === date)
   const ticked = (id: string) => d.ticks.some((t) => t.id === `${id}:${date}`)
   const habits = d.allHabits.filter((h) => !h.archived || date < h.archived || ticked(h.id))
@@ -106,6 +122,7 @@ export function DayDialog({ date, onClose }: { date: string; onClose: () => void
               <li key={h.id} className="item"><Tick color={h.color} on={ticked(h.id)} label={h.name} onChange={() => save(repo.toggleTick(h.id, date))} /><span>{h.emoji} {h.name}</span></li>
             ))}
           </ul>
+          <a className="btn small" href={`#/health/${date}`} onClick={onClose}>Water, sleep, steps and meals</a>
         </>
       )}
       {todos.length > 0 && <><h3>To-dos</h3><ul className="list">{todos.map((t) => <TodoItem key={t.id} todo={t} />)}</ul></>}

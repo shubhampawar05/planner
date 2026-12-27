@@ -40,6 +40,10 @@ export const weekOf = (s: string, weekStart: number): string[] => {
   return Array.from({ length: 7 }, (_, i) => addDays(first, i))
 }
 
+/** "Tue, Sat" for weekday numbers, in the order of the week. */
+export const dayNames = (days: number[], weekStart: number): string =>
+  weekOf('2027-01-13', weekStart).filter((x) => days.includes(parse(x).getDay())).map((x) => fmt(x, { weekday: 'short' })).join(', ')
+
 /** Weeks that cover a month, including the neighbouring days that fill them. */
 export const monthGrid = (month: string, weekStart: number): string[] => {
   const days = daysInMonth(month)

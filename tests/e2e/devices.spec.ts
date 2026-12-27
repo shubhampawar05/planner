@@ -71,6 +71,11 @@ for (const [phase, time] of [['morning', '2027-01-13T09:20:00'], ['night', '2027
     await go(page, 'calendar')
     await page.getByRole('button', { name: /^Friday 15 January/ }).click()
     await scan('dialog')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByLabel('Search your planner').fill('Learn')
+    await expect(page.locator('.results li')).toHaveCount(1)
+    await scan('search')
   })
 }
 

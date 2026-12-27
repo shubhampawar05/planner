@@ -101,6 +101,7 @@ test('mood, journal and water save, and midnight starts a new day', async ({ pag
   await expect(page.getByTestId('water-count')).toHaveText('7')
   await page.getByRole('checkbox', { name: /Morning walk/ }).click()
   await page.getByLabel('New to-do').fill('Unfinished'); await page.keyboard.press('Enter')
+  await expect(page.getByRole('checkbox', { name: 'Unfinished' })).toBeVisible() // Shown once it is stored.
   await page.reload()
   await expect(page.getByRole('textbox', { name: 'Journal' })).toHaveValue('A fine day')
   await expect(page.getByRole('button', { name: 'Good', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -149,8 +150,10 @@ test('goals: plus, minus, total, add, edit, delete', async ({ page }) => {
   await page.getByRole('button', { name: 'Add a goal' }).click()
   await page.getByLabel('Goal', { exact: true }).fill('Travel')
   await page.getByRole('button', { name: 'Save' }).click()
+  const titles = page.locator('.block h2')
+  await expect(titles).toHaveText(['Run a race', 'Read books', 'Travel']) // Shown once it is stored.
   await page.reload()
-  await expect(page.locator('.block h2')).toHaveText(['Run a race', 'Read books', 'Travel'])
+  await expect(titles).toHaveText(['Run a race', 'Read books', 'Travel'])
 })
 
 test('calendar: tap a day to add, tap a plan to change or remove', async ({ page }) => {

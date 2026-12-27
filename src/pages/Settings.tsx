@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { CURRENCIES, YEAR } from '../config'
-import { exportBackup, importBackup, parseBackup } from '../db/backup'
+import { importBackup, parseBackup } from '../db/backup'
 import { repo } from '../db/repo'
+import { downloadBackup } from '../components/backup'
 import { Blocks } from '../components/Blocks'
 import { useData, useNow, type SettingsShape } from '../components/data'
 import { HabitEditor } from '../components/HabitEditor'
@@ -10,6 +11,7 @@ import { FollowTime, SceneGrid } from '../components/ScenePicker'
 import { SyncPanel } from '../components/SyncPanel'
 import { Confirm, Dialog, DraftInput, Field, save, Segmented, toast } from '../components/ui'
 import { THEMES } from '../lib/color'
+import { longDate } from '../lib/dates'
 import { loadImage } from '../lib/image'
 import { Climber } from '../scene/Scene'
 
@@ -67,16 +69,12 @@ function BackupBlock() {
   const pick = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<string | null>(null)
   const [erasing, setErasing] = useState(false)
-  const download = async () => {
-    const url = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `planner-backup-${today}.json` })
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  }
+  const last = useData().get('lastBackup')
   return (
     <div className="stack">
       <p className="muted">Your planner lives in this browser. Clearing its website data removes it, so keep a backup or turn on sync.</p>
-      <div className="row"><button type="button" className="btn" onClick={() => save(download())}>Download backup</button><button type="button" className="btn" onClick={() => pick.current?.click()}>Restore backup</button></div>
+      <p className="muted">{last ? `Last backup: ${longDate(last)}.` : 'No backup yet.'}</p>
+      <div className="row"><button type="button" className="btn" onClick={() => save(downloadBackup(today))}>Download backup</button><button type="button" className="btn" onClick={() => pick.current?.click()}>Restore backup</button></div>
       <button type="button" className="btn link danger-text" onClick={() => setErasing(true)}>Erase this device</button>
       <input ref={pick} type="file" accept="application/json,.json" hidden aria-label="Backup file" onChange={async (e) => {
         const file = e.target.files?.[0]
@@ -93,6 +91,28 @@ function BackupBlock() {
           <p>This deletes the planner from this browser and can't be undone. Synced copies and other devices are not affected.</p>
         </Confirm>
       )}
+    </div>
+  )
+}
+
+function RemindersBlock() {
+  const d = useData()
+  const supported = 'Notification' in window
+  const [permission, setPermission] = useState(supported ? Notification.permission : 'denied')
+  const turn = async (k: 'remindPlans' | 'remindHabits', on: boolean) => {
+    await repo.setSetting(k, on)
+    if (on && supported && permission === 'default') setPermission(await Notification.requestPermission())
+  }
+  const on = d.get('remindPlans') || d.get('remindHabits')
+  return (
+    <div className="stack">
+      <label className="switch"><input type="checkbox" role="switch" checked={d.get('remindPlans')} onChange={(e) => save(turn('remindPlans', e.target.checked))} /><span>Before a plan with a time</span></label>
+      {d.get('remindPlans') && <Field label="How long before"><select value={d.get('remindBefore')} onChange={(e) => save(repo.setSetting('remindBefore', Number(e.target.value)))}>{[5, 10, 30, 60].map((n) => <option key={n} value={n}>{n} minutes</option>)}</select></Field>}
+      <label className="switch"><input type="checkbox" role="switch" checked={d.get('remindHabits')} onChange={(e) => save(turn('remindHabits', e.target.checked))} /><span>Habits still to do</span></label>
+      {d.get('remindHabits') && <Field label="Remind me at"><input type="time" required value={d.get('remindAt')} onChange={(e) => { if (e.target.value) save(repo.setSetting('remindAt', e.target.value)) }} /></Field>}
+      <p className="muted small">Reminders come while the planner is open, also in a background tab. A closed planner can't remind you.</p>
+      {on && permission === 'default' && <button type="button" className="btn" onClick={() => void Notification.requestPermission().then(setPermission)}>Allow notifications here</button>}
+      {on && permission === 'denied' && <p className="muted small">This browser is not allowing notifications, so reminders only show inside the planner.</p>}
     </div>
   )
 }
@@ -131,6 +151,7 @@ export function Settings() {
         },
         { id: 'scene', title: 'Scene', size: 'm', body: <div className="stack"><SceneGrid /><FollowTime /></div> },
         { id: 'sync', title: 'Sync', size: 'm', hint: 'phone and laptop', body: <SyncPanel /> },
+        { id: 'reminders', title: 'Reminders', size: 'm', body: <RemindersBlock /> },
         { id: 'backup', title: 'Backup', size: 'm', body: <BackupBlock /> },
         {
           id: 'preferences', title: 'Preferences', size: 'full', body: (

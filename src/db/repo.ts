@@ -92,6 +92,16 @@ export function createRepo(db: PlannerDB) {
     return on
   }
 
+  /** Ticks or unticks one day of a repeating to-do, which is stored from its first tick on. */
+  async function toggleRepeat(repeatId: string, date: string): Promise<void> {
+    const id = `${repeatId}:${date}`
+    await db.transaction('rw', 'todos', 'outbox', async () => {
+      const [prev, rule] = (await db.rows('todos').bulkGet([id, repeatId])) as (Tables['todos'] | undefined)[]
+      if (prev && !prev.deleted) return patch('todos', id, (t) => ({ done: !t.done }))
+      if (rule && !rule.deleted) await put('todos', { id, text: rule.text, date, done: true, order: rule.order, repeatId })
+    })
+  }
+
   /** Clears this device. Synced copies elsewhere are not touched. */
   async function wipe(): Promise<void> {
     await db.transaction('rw', db.tables, async () => {
@@ -109,7 +119,7 @@ export function createRepo(db: PlannerDB) {
     })
   }
 
-  return { write, put, patch, remove, setSetting, setDay, bumpDay, toggleTick, wipe, queueAll }
+  return { write, put, patch, remove, setSetting, setDay, bumpDay, toggleTick, toggleRepeat, wipe, queueAll }
 }
 
 export const repo = createRepo(defaultDb)

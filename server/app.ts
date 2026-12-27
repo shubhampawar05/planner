@@ -1,9 +1,11 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, normalize, sep } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { promisify } from 'node:util'
+import { brotliCompress, constants, gzip } from 'node:zlib'
 
 export interface Options {
   dbPath: string
@@ -27,6 +29,13 @@ class HttpError extends Error {
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+}
+
+/** Text shrinks to about a third. Pictures and fonts are compressed already. */
+const COMPRESSED = new Set(['.html', '.js', '.css', '.svg', '.json', '.webmanifest'])
+const PACK = {
+  br: (b: Buffer) => promisify(brotliCompress)(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
+  gzip: (b: Buffer) => promisify(gzip)(b),
 }
 
 const CSP = [
@@ -153,6 +162,18 @@ export function createApp(opts: Options): Server {
     throw new HttpError(405, 'Method not allowed.')
   }
 
+  // Each file is compressed once and kept, until it changes on disk.
+  const packed = new Map<string, { version: number; body: Promise<Buffer> }>()
+  function pack(path: string, version: number, encoding: keyof typeof PACK): Promise<Buffer> {
+    const key = `${encoding}:${path}`
+    const hit = packed.get(key)
+    if (hit?.version === version) return hit.body
+    const body = readFile(path).then(PACK[encoding])
+    packed.set(key, { version, body })
+    body.catch(() => packed.delete(key))
+    return body
+  }
+
   async function serveStatic(req: IncomingMessage, res: ServerResponse, url: URL) {
     if (!opts.staticDir || (req.method !== 'GET' && req.method !== 'HEAD')) throw new HttpError(404, 'Not found.')
     let path: string
@@ -162,8 +183,16 @@ export function createApp(opts: Options): Server {
       throw new HttpError(400, 'Bad address.')
     }
     if (path.endsWith(sep)) path = join(path, 'index.html')
-    if (!path.startsWith(normalize(opts.staticDir) + sep) || !(await stat(path).then((s) => s.isFile(), () => false))) throw new HttpError(404, 'Not found.')
+    const file = path.startsWith(normalize(opts.staticDir) + sep) ? await stat(path).catch(() => null) : null
+    if (!file?.isFile()) throw new HttpError(404, 'Not found.')
+    const text = COMPRESSED.has(extname(path))
+    const accepted = String(req.headers['accept-encoding'] ?? '').split(',').map((x) => x.trim()).filter((x) => !/;\s*q=0(\.0*)?$/.test(x)).map((x) => x.split(';')[0].trim())
+    const encoding = text ? (['br', 'gzip'] as const).find((e) => accepted.includes(e)) : undefined
+    const body = encoding && (await pack(path, file.mtimeMs, encoding))
     res.writeHead(200, {
+      ...(text ? { vary: 'accept-encoding' } : {}),
+      ...(encoding ? { 'content-encoding': encoding } : {}),
+      'content-length': body ? body.length : file.size,
       'content-type': TYPES[extname(path)] ?? 'application/octet-stream',
       'cache-control': url.pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
       'content-security-policy': CSP,
@@ -171,6 +200,7 @@ export function createApp(opts: Options): Server {
       'x-content-type-options': 'nosniff',
     })
     if (req.method === 'HEAD') return void res.end()
+    if (body) return void res.end(body)
     createReadStream(path).on('error', () => res.destroy()).pipe(res)
   }
 

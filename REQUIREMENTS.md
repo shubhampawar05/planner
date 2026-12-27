@@ -83,8 +83,12 @@ Task numbers refer to `IMPLEMENTATION_PLAN.md`. Verified status lives in `COVERA
 
 - **Before 1 January 2027**: the planner works; the dots start on 1 January.
 - **Midnight with the app open**: the date rolls over, water empties, habits reset.
+- **To-dos for later days** wait under "Later and repeating" and appear on their day.
+- **Repeating to-dos** (daily, Monday to Friday, weekly, monthly) come round again; a missed one does not carry over. Monthly on the 31st means the last day of shorter months. Stopping one keeps its ticked days.
+- **Habits a few times a week** count streaks in weeks, and leave the day's total on days off.
+- **Habits on chosen weekdays** are only asked for on those days; the others never break the streak, and an extra tick counts.
 - **Unfinished to-dos** stay listed under "From earlier days" until moved, ticked or deleted.
-- **Past days** can be corrected from Year in dots and Calendar.
+- **Past days** can be corrected from Year in dots, and their water, sleep, steps, workouts and meals from Health.
 - **Untick / delete**: points are derived from records, so they go down again. Deletes offer Undo.
 - **Dropping a habit**: it is archived, which keeps its streak and points. Only an archived habit can be deleted, after a warning.
 - **Habits added or archived mid-month**: the monthly figure counts only the days they were in use.

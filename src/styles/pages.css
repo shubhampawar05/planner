@@ -24,11 +24,18 @@
 .habit-tick { position: absolute; top: 15px; right: 15px; display: grid; place-items: center; width: 33px; height: 33px; border-radius: 50%; border: 2.5px solid var(--habit); background: rgb(255 255 255 / 0.55); }
 .habit[aria-checked='true'] .habit-tick { background: #fff; border-color: #fff; animation: bounce 0.45s; }
 .habit strong { font: 600 17px/1.2 var(--serif); margin: 12px 0; overflow-wrap: anywhere; }
+.habit strong small { display: block; margin-top: 4px; font: 700 13px var(--sans); color: inherit; }
 .habit-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; margin-top: auto; font-size: 13px; font-weight: 700; }
 .week-dots { display: flex; gap: 4px; }
 .week-dots i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.22; }
 .week-dots .on { opacity: 1; }
 .habit-row .emoji { flex: none; border: 3px solid #fff; }
+.habit-row .item { border: 0; }
+.often { min-height: 26px; margin-left: 52px; padding-block: 0; }
+.todo-form { display: grid; gap: 2px; margin-bottom: 10px; }
+.later { margin-top: 14px; }
+.later summary { padding: 6px 0; font-weight: 700; font-size: 14px; cursor: pointer; }
+.day-bar { margin-bottom: var(--gap); }
 .habit-look { display: grid; gap: 12px; padding: 12px 0 16px; }
 .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
 .emoji-grid button { height: 42px; border-radius: 12px; font-size: 21px; }
@@ -205,6 +212,9 @@ blockquote small { display: block; font: 600 13px var(--sans); }
   .hero-side .bar { padding: 5px 6px; gap: 6px; }
 }
 @media (max-width: 640px) {
+  .hero { padding-top: 18px; gap: 10px; }
+  .hero h1 { font-size: 30px; margin: 4px 0; }
+  .hero h1 span { display: inline; }
   .hero-side .bar { width: 100%; justify-content: space-between; }
   .bar-count { display: none; }
   .phases { padding: 0 4px; }

@@ -9,7 +9,7 @@ import { Dialog, Empty, Field, removeWithUndo, save, Stepper, Swatches } from '.
 import { addMonths, fmt, longDate, monthGrid, monthName, monthOf, weekOf } from '../lib/dates'
 import { play } from '../lib/sound'
 
-function PlanForm({ plan, date, onDone }: { plan?: Plan; date: string; onDone: () => void }) {
+export function PlanForm({ plan, date, onDone }: { plan?: Plan; date: string; onDone: () => void }) {
   const [f, setF] = useState({ title: plan?.title ?? '', time: plan?.time ?? '', date: plan?.date ?? date, note: plan?.note ?? '', color: plan?.color ?? HABIT_COLORS[3] })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const ok = f.title.trim() && f.date

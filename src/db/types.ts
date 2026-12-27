@@ -4,11 +4,17 @@ export interface Rec {
   deleted?: 1
 }
 export interface Setting extends Rec { value: unknown }
-export interface Goal extends Rec { title: string; note: string; current: number; target: number; step: number; unit: string; order: number }
-/** `created` is missing on habits made before it was recorded. `archived` is the day a habit was put away; its ticks stay. */
-export interface Habit extends Rec { name: string; emoji: string; color: string; order: number; created?: string; archived?: string }
+/** `source` makes a goal count by itself: 'savings', 'workouts' or 'habit:<id>'. `current` is then only the value it had when last edited. */
+export interface Goal extends Rec { title: string; note: string; current: number; target: number; step: number; unit: string; order: number; source?: string }
+/** `created` is missing on habits made before it was recorded. `archived` is the day a habit was put away; its ticks stay. A habit is daily unless it has `perWeek`, a number of times on any days, or `days`, its weekdays (0 is Sunday). */
+export interface Habit extends Rec { name: string; emoji: string; color: string; order: number; created?: string; archived?: string; perWeek?: number; days?: number[] }
 export interface Tick extends Rec { habitId: string; date: string }
-export interface Todo extends Rec { text: string; date: string; done: boolean; order: number }
+export type Repeat = 'day' | 'weekday' | 'week' | 'month'
+/**
+ * With `every` this is a repeating to-do: `date` is its first day and `until` the day it stopped.
+ * Its ticked days are to-dos of their own, with the id `<repeat id>:<date>` so devices merge them.
+ */
+export interface Todo extends Rec { text: string; date: string; done: boolean; order: number; every?: Repeat; until?: string; repeatId?: string }
 export type DayKind = 'mood' | 'journal' | 'water' | 'sleep' | 'steps'
 export interface DayEntry extends Rec { date: string; kind: DayKind; value: number | string }
 export interface Plan extends Rec { date: string; time: string; title: string; note: string; color: string }

@@ -3,7 +3,7 @@ import { EXPENSE_CATEGORIES, HABIT_COLORS, INCOME_CATEGORIES } from '../config'
 import { repo } from '../db/repo'
 import type { Deposit, Transaction } from '../db/types'
 import { Blocks } from '../components/Blocks'
-import { useData, useNow } from '../components/data'
+import { useData, useNow, useWhen } from '../components/data'
 import { PageHead } from '../components/PageHead'
 import { Dialog, Empty, Field, removeWithUndo, save, Segmented, Stepper } from '../components/ui'
 import { confetti } from '../lib/confetti'
@@ -137,7 +137,8 @@ function EntryForm({ entry, onDone }: { entry?: Transaction; onDone?: () => void
 export function Finances() {
   const d = useData()
   const { today } = useNow()
-  const [month, setMonth] = useState(monthOf(today))
+  const when = useWhen()
+  const [month, setMonth] = useState(monthOf(when || today))
   const [editing, setEditing] = useState<Transaction | null>(null)
   const money = (n: number) => formatMoney(n, d.get('currency'))
   const saved = d.deposits.reduce((s, x) => s + x.amount, 0)

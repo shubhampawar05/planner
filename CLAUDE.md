@@ -23,6 +23,7 @@ Built from `Planner.pdf`, the source of truth. Requirement ids (A1, B2…) are i
 - New table: add it to `db/types.ts`, bump the Dexie version, add it to `REQUIRED` in `backup.ts` and to `LOADED` in `data.tsx`.
 - Every delete uses `removeWithUndo`. Every save is wrapped in `save()` so failures are shown.
 - Dates are local `YYYY-MM-DD` strings; use `lib/dates.ts`, never `toISOString`. Money is integer hundredths.
+- Repeating to-dos: read a day's list with `todosOn`, never `todos` alone. The day's habit count comes from `dayScore`.
 - No sample data. Empty pages show an `Empty` message.
 - Never derive "today" from `new Date()` in a component; use `useNow()`, so midnight works.
 - Scene colours are written for daylight; `makeGrade` does the rest. Climb paths stay within x 500–1100 so phones show them.
