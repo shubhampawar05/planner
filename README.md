@@ -12,7 +12,7 @@ npm run build
 npm start
 ```
 
-Open http://localhost:8787. The first visit asks you five questions and builds your planner from the answers.
+Open http://localhost:8787. The first visit asks you five questions and builds your planner from the answers. To make only a vision board, type your name and choose **Just make a vision board**.
 
 ## Develop
 

@@ -1,9 +1,8 @@
 import { exportBackup } from '../db/backup'
 import { repo } from '../db/repo'
+import { downloadFile } from '../lib/download'
 
 export async function downloadBackup(today: string): Promise<void> {
-  const url = URL.createObjectURL(new Blob([await exportBackup()], { type: 'application/json' }))
-  Object.assign(document.createElement('a'), { href: url, download: `planner-backup-${today}.json` }).click()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  downloadFile(new Blob([await exportBackup()], { type: 'application/json' }), `planner-backup-${today}.json`)
   await repo.setSetting('lastBackup', today)
 }

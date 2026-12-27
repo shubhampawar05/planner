@@ -13,6 +13,8 @@ const LOADED = ['settings', 'goals', 'habits', 'ticks', 'todos', 'days', 'plans'
 export interface SettingsShape {
   name: string
   word: string
+  /** Chose to only make a vision board; the rest of setup is still to do. */
+  boardOnly: boolean
   /** "mine" uses the two favourite colours; anything else is a theme id. */
   theme: string
   c1: string
@@ -39,7 +41,7 @@ export interface SettingsShape {
   backupAsked: string
 }
 const DEFAULTS: SettingsShape = {
-  name: '', word: '', theme: 'mine', c1: THEMES[0].c1, c2: THEMES[0].c2, scene: 'alpine', phase: 'auto', face: '', sound: true, motion: true,
+  name: '', word: '', boardOnly: false, theme: 'mine', c1: THEMES[0].c1, c2: THEMES[0].c2, scene: 'alpine', phase: 'auto', face: '', sound: true, motion: true,
   currency: 'USD', weekStart: 1, goalSleep: 8, goalSteps: 8000, goalWorkouts: 3, jarName: '', jarTarget: 0,
   remindPlans: false, remindBefore: 10, remindHabits: false, remindAt: '20:00', lastBackup: '', backupAsked: '',
 }
@@ -131,5 +133,7 @@ const subscribeHash = (f: () => void) => { addEventListener('hashchange', f); re
 const readPage = () => PAGES.find((p) => p.id === location.hash.split('/')[1])?.id ?? 'today'
 const readWhen = () => location.hash.split('/')[2]?.match(/^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/)?.[0] ?? ''
 export const usePage = (): PageId => useSyncExternalStore(subscribeHash, readPage)
+/** Finishing setup after starting with only a vision board. */
+export const useSetupOpen = (): boolean => useSyncExternalStore(subscribeHash, () => location.hash === '#/setup')
 /** The day or month in the address, or an empty string. */
 export const useWhen = (): string => useSyncExternalStore(subscribeHash, readWhen)

@@ -47,7 +47,7 @@ Every record has `id`, `updatedAt` and, once deleted, `deleted: 1` (kept so the 
 | deposits | random | date, amount |
 | transactions | random | date, type, amount, category, note |
 | content | random | title, platform, status, date, notes |
-| board | random | kind, photoId, text, x, y, w, rot, z |
+| board | random | kind (photo, note, sticker, word), photoId, text, color, style, x, y, w, ratio, rot, z |
 | photos | random | data (resized image data URL) |
 | reviews | `month:field` | month, field, value |
 
@@ -58,6 +58,14 @@ Fixed ids (`date:kind`) mean two devices filling in the same day merge rather th
 A repeating to-do is one record in `todos` with `every` set. Its days are worked out when shown (`src/lib/todos.ts`) and stored only once ticked. It lives in the same table so that no database upgrade is needed and a device on an older version still syncs.
 
 A goal with a `source` (savings, workouts or a habit) has its progress worked out by `DataProvider`, never stored.
+
+## Vision board downloads
+
+`src/lib/board.ts` draws the board on a canvas from its records, not from the page, at up to 300 dpi. It uses the on-screen board's width as its unit, so text wraps in the same places. `src/lib/pdf.ts` wraps that JPEG in a one-page PDF, with no library. Because text is drawn, every language and emoji works without embedding fonts. The look is therefore written twice: a change to `.pin` in `pages.css` needs the same change in `board.ts`. Stickers and words avoid this: `src/lib/stickers.ts` describes each as a list of shapes, which the page draws as SVG and downloads draw on the canvas.
+
+`src/lib/collage.ts` cuts the board into pieces that suit the photos' shapes, tries many cuts, and keeps the one that covers most while hiding least. Stickers and words are placed afterwards.
+
+The `boardOnly` setting hides the menu and other pages for someone who chose only a vision board. Finishing setup (`#/setup`) turns it off.
 
 ## Reminders
 

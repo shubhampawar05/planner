@@ -17,7 +17,9 @@ const P: Record<string, string> = {
   left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', up: 'M5 15l7-7 7 7', down: 'M5 9l7 7 7-7',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', menu: 'M4 7h16M4 12h16M4 17h16',
   search: 'M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM15.500 15.500L20 20',
+  download: 'M12 4v11M7 10.500l5 5 5-5M5 20h14', share: 'M12 15V4M8 7.500L12 3.500l4 4M7 11H5v9h14v-9h-2',
   archive: 'M3 5h18v4H3zM5 9v11h14V9M10 13h4',
+  sticker: 'M12 3l2.600 5.600 6 .7-4.500 4.100 1.200 6L12 16.400 6.700 19.400l1.200-6L3.400 9.300l6-.7z',
   photo: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 4M15.500 9h.01', note: 'M5 4h14v10l-5 6H5zM14 20v-6h5', copy: 'M8 8h12v12H8zM16 8V4H4v12h4', sync: 'M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5',
 }
 export type IconName = string

@@ -26,7 +26,8 @@ export interface Transaction extends Rec { date: string; type: 'in' | 'out'; amo
 export type ContentStatus = 'Idea' | 'Draft' | 'Scheduled' | 'Posted'
 export interface ContentItem extends Rec { title: string; platform: string; status: ContentStatus; date: string; notes: string; order: number }
 /** x, y and w are fractions of the board's width, so a layout looks the same on every screen. */
-export interface BoardItem extends Rec { kind: 'photo' | 'note'; photoId: string; text: string; color: string; x: number; y: number; w: number; rot: number; z: number; ratio: number }
+/** A sticker's `text` is the name of a drawing in `lib/stickers.ts`, or an emoji. `style` is how a word is lettered. */
+export interface BoardItem extends Rec { kind: 'photo' | 'note' | 'sticker' | 'word'; style?: string; photoId: string; text: string; color: string; x: number; y: number; w: number; rot: number; z: number; ratio: number }
 export interface Photo extends Rec { data: string }
 export interface Review extends Rec { month: string; field: string; value: string }
 

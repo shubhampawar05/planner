@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon'
 
 /* ---------- Toasts ---------- */
 /** A sticky toast stays until it is answered. `dismiss` names the button that only closes it. */
-interface Toast { id: number; text: string; error?: boolean; sticky?: boolean; dismiss?: string; action?: { label: string; run: () => void } }
+interface Toast { id: number; text: string; error?: boolean; /** Replaces an earlier toast with the same name. */ name?: string; sticky?: boolean; dismiss?: string; action?: { label: string; run: () => void } }
 let toasts: Toast[] = []
 let nextToast = 1
 const toastSubs = new Set<() => void>()
@@ -12,8 +12,9 @@ const setToasts = (t: Toast[]) => { toasts = t; toastSubs.forEach((f) => f()) }
 
 export function toast(text: string, opts: Omit<Toast, 'id' | 'text'> = {}) {
   const id = nextToast++
-  const passing = toasts.filter((t) => !t.sticky).slice(-2)
-  setToasts([...toasts.filter((t) => t.sticky || passing.includes(t)), { id, text, ...opts }])
+  const others = toasts.filter((t) => !opts.name || t.name !== opts.name)
+  const passing = others.filter((t) => !t.sticky).slice(-2)
+  setToasts([...others.filter((t) => t.sticky || passing.includes(t)), { id, text, ...opts }])
   if (!opts.sticky) setTimeout(() => setToasts(toasts.filter((t) => t.id !== id)), opts.action || opts.error ? 7000 : 3500)
 }
 

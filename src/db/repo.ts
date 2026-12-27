@@ -47,6 +47,14 @@ export function createRepo(db: PlannerDB) {
     })
   }
 
+  /** Changes several records together. Ones deleted meanwhile stay deleted. */
+  async function patchAll<T extends TableName>(table: T, changes: { id: string; fields: Partial<Tables[T]> }[]): Promise<void> {
+    await db.transaction('rw', table, 'outbox', async () => {
+      const prev = await db.rows(table).bulkGet(changes.map((c) => c.id))
+      await write(changes.flatMap(({ fields }, i) => (prev[i] && !prev[i].deleted ? [{ table, rec: { ...prev[i], ...fields, id: prev[i].id } }] : [])))
+    })
+  }
+
   /** Marks records deleted and returns a function that brings them back. */
   async function remove(...targets: { table: TableName; ids: string[] }[]): Promise<() => Promise<void>> {
     const before: { table: TableName; rec: Rec }[] = []
@@ -119,7 +127,7 @@ export function createRepo(db: PlannerDB) {
     })
   }
 
-  return { write, put, patch, remove, setSetting, setDay, bumpDay, toggleTick, toggleRepeat, wipe, queueAll }
+  return { write, put, patch, patchAll, remove, setSetting, setDay, bumpDay, toggleTick, toggleRepeat, wipe, queueAll }
 }
 
 export const repo = createRepo(defaultDb)

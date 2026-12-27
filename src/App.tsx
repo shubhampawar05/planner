@@ -1,6 +1,6 @@
 import { Component, useEffect, useState, type ReactNode } from 'react'
 import { YEAR } from './config'
-import { currentTheme, DataProvider, PAGES, useData, useNow, usePage, usePhase, useWhen, type PageId } from './components/data'
+import { currentTheme, DataProvider, PAGES, useData, useNow, usePage, usePhase, useSetupOpen, useWhen, type PageId } from './components/data'
 import { Icon } from './components/Icon'
 import { Nudges } from './components/Nudges'
 import { Search } from './components/Search'
@@ -39,9 +39,11 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 function Shell() {
-  const page = usePage()
-  const when = useWhen()
   const d = useData()
+  const boardOnly = d.get('boardOnly')
+  const asked = usePage()
+  const page = boardOnly ? 'vision' : asked
+  const when = useWhen()
   const { today } = useNow()
   const phase = usePhase()
   const [menu, setMenu] = useState(false)
@@ -54,6 +56,7 @@ function Shell() {
     document.title = `${PAGES.find((p) => p.id === page)!.name} · ${YEAR} Planner`
   }, [page, when])
   useEffect(() => {
+    if (boardOnly) return
     const find = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]')) return
       e.preventDefault()
@@ -61,7 +64,7 @@ function Shell() {
     }
     addEventListener('keydown', find)
     return () => removeEventListener('keydown', find)
-  }, [])
+  }, [boardOnly])
   useEffect(() => {
     if (!menu) return
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false) }
@@ -73,20 +76,20 @@ function Shell() {
     <a key={id} href={`#/${id}`} aria-current={page === id ? 'page' : undefined} onClick={() => setMenu(false)}><Icon name={id} /><span>{PAGES.find((p) => p.id === id)!.name}</span></a>
   )
   return (
-    <div className={`app page-${page} ${phase === 'night' || phase === 'sunset' ? 'dark-scene' : ''} phase-${phase}`}>
+    <div className={`app page-${page} ${boardOnly ? 'board-only' : ''} ${phase === 'night' || phase === 'sunset' ? 'dark-scene' : ''} phase-${phase}`}>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>Skip to content</a>
       <Scene id={d.get('scene')} phase={phase} progress={total ? done / total : 0} face={d.get('face') || undefined} />
-      <div className={`scrim ${menu ? 'open' : ''}`} onClick={() => setMenu(false)} />
+      {!boardOnly && <><div className={`scrim ${menu ? 'open' : ''}`} onClick={() => setMenu(false)} />
       <nav className={`side ${menu ? 'open' : ''}`} aria-label="Pages" id="side">
         <div className="brand"><strong>{YEAR}</strong><span>{d.get('word')}</span></div>
         <button type="button" title="Ctrl or ⌘ and K" onClick={() => { setMenu(false); setSearch(true) }}><Icon name="search" /><span>Search</span></button>
         {PAGES.map((p) => link(p.id))}
-      </nav>
+      </nav></>}
       <main id="main" tabIndex={-1}><ErrorBoundary key={`${page}/${when}`}><div className="page"><View /></div></ErrorBoundary></main>
-      <nav className="tabs" aria-label="Shortcuts">
+      {!boardOnly && <nav className="tabs" aria-label="Shortcuts">
         {TABS.map(link)}
         <button type="button" aria-expanded={menu} aria-controls="side" onClick={() => setMenu(!menu)}><Icon name="menu" /><span>Menu</span></button>
-      </nav>
+      </nav>}
       <Nudges />
       {search && <Search onClose={() => setSearch(false)} />}
     </div>
@@ -112,7 +115,8 @@ function Root() {
   useEffect(() => {
     if (exists) void navigator.storage?.persisted?.().then((kept) => kept || navigator.storage.persist()).catch(console.error)
   }, [exists])
-  return exists ? <Shell /> : <Setup />
+  const continuing = useSetupOpen() && d.get('boardOnly')
+  return exists && !continuing ? <Shell /> : <Setup key={String(exists)} more={continuing} />
 }
 
 export function App() {
