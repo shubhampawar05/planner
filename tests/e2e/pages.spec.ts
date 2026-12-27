@@ -16,12 +16,16 @@ test('health: sleep dial, steps, workouts, goals, meals, groceries', async ({ pa
   await expect(page.getByTitle('Wednesday: 6.5 hours of sleep, 0 glasses of water')).toBeVisible()
   await page.locator('.sleep').getByRole('button', { name: 'Clear' }).click()
   await expect(dial).toHaveAttribute('aria-valuetext', 'Not set')
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(dial).toHaveAttribute('aria-valuetext', '6.5 hours')
 
   await page.getByRole('button', { name: '+1,000' }).click()
   await page.getByRole('button', { name: 'Walk 1,000 more steps' }).click()
   await expect(page.getByTestId('steps')).toHaveText('2,000')
   await page.getByRole('button', { name: 'Reset' }).click()
   await expect(page.getByTestId('steps')).toHaveText('0')
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByTestId('steps')).toHaveText('2,000')
 
   await page.getByRole('button', { name: 'Yoga' }).click()
   await page.getByRole('button', { name: '45 min' }).click()
@@ -154,6 +158,7 @@ test('monthly reset: summary, answers, and focus carried to next month', async (
   await expect(page.getByRole('textbox', { name: 'What went well?' })).toHaveValue('Walking')
   await page.getByRole('button', { name: 'Next month' }).click()
   await expect(page.getByText('Rest more')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'The month ahead' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'What went well?' })).toHaveValue('')
 })
 

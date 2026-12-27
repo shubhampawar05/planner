@@ -47,7 +47,7 @@ export function Year() {
         <ul className="legend">
           {MOODS.map((m) => <li key={m.value}><Face mood={m.value} size={22} />{m.label} <b>{[...moods.values()].filter((v) => v === m.value).length}</b></li>)}
         </ul>
-        {!count && <p className="muted center">Pick a mood on Today and its dot fills with colour. Tap any past dot to add one you missed.</p>}
+        {!count && <p className="muted center">{today < days[0] ? `The dots start on ${longDate(days[0])} ${YEAR}. Moods you pick before then are saved, but have no dot here.` : 'Pick a mood on Today and its dot fills with colour. Tap any past dot to add one you missed.'}</p>}
       </section>
       {open && <DayDialog date={open} onClose={() => setOpen(null)} />}
     </>

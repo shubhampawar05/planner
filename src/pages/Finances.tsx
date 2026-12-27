@@ -4,9 +4,10 @@ import { repo } from '../db/repo'
 import type { Deposit, Transaction } from '../db/types'
 import { Blocks } from '../components/Blocks'
 import { useData, useNow, useWhen } from '../components/data'
+import { useGoalCheer } from '../components/daily'
 import { PageHead } from '../components/PageHead'
 import { Dialog, Empty, Field, removeWithUndo, save, Segmented, Stepper } from '../components/ui'
-import { confetti } from '../lib/confetti'
+import { celebrate } from '../lib/confetti'
 import { addMonths, monthName, monthOf, shortDate } from '../lib/dates'
 import { formatMoney, parseAmount, toInput } from '../lib/money'
 import { play } from '../lib/sound'
@@ -55,9 +56,10 @@ function DepositForm({ deposit, onClose }: { deposit: Deposit; onClose: () => vo
   const [text, setText] = useState(toInput(Math.abs(deposit.amount)))
   const [date, setDate] = useState(deposit.date)
   const amount = parseAmount(text)
+  const cheer = useGoalCheer()
   return (
     <Dialog title={deposit.amount > 0 ? 'Edit saving' : 'Edit withdrawal'} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (!amount || !date) return; save(repo.patch('deposits', deposit.id, { amount: Math.sign(deposit.amount) * amount, date })); onClose() }}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (!amount || !date) return; cheer('savings', (Math.sign(deposit.amount) * amount - deposit.amount) / 100); save(repo.patch('deposits', deposit.id, { amount: Math.sign(deposit.amount) * amount, date })); onClose() }}>
         <Field label="Amount"><input inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} /></Field>
         <Field label="Date"><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <footer className="row between"><button type="button" className="btn link danger-text" onClick={() => { removeWithUndo(repo.remove({ table: 'deposits', ids: [deposit.id] }), 'Entry'); onClose() }}>Delete</button><button className="btn primary" disabled={!amount}>Save</button></footer>
@@ -75,10 +77,12 @@ function JarBlock({ saved }: { saved: number }) {
   const money = (n: number) => formatMoney(n, d.get('currency'))
   const target = d.get('jarTarget')
   const amount = parseAmount(text)
+  const cheer = useGoalCheer()
   const add = (sign: 1 | -1) => {
     if (!amount) return
     save(repo.put('deposits', { date: today, amount: sign * amount }))
-    if (sign > 0 && target && saved < target && saved + amount >= target) { confetti(); play('cheer') } else play(sign > 0 ? 'coin' : 'untick')
+    if (sign > 0 && target && saved < target && saved + amount >= target) celebrate(); else play(sign > 0 ? 'coin' : 'untick')
+    cheer('savings', (sign * amount) / 100)
     setText('')
   }
   const log = [...d.deposits].sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
@@ -145,6 +149,8 @@ export function Finances() {
   const rows = d.transactions.filter((t) => monthOf(t.date) === month).sort((a, b) => b.date.localeCompare(a.date) || b.updatedAt - a.updatedAt)
   const sum = (type: 'in' | 'out') => rows.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0)
   const [income, spent] = [sum('in'), sum('out')]
+  const current = month === monthOf(today)
+  const during = current ? 'this month' : `in ${monthName(month)}`
   const byCategory = EXPENSE_CATEGORIES.map((c, i) => ({ c, color: HABIT_COLORS[i % HABIT_COLORS.length], n: rows.filter((t) => t.type === 'out' && t.category === c).reduce((s, t) => s + t.amount, 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n)
   return (
     <>
@@ -152,19 +158,19 @@ export function Finances() {
       <Blocks page="finances" blocks={[
         { id: 'jar', title: 'Savings jar', size: 'm', hint: d.get('jarName') || undefined, body: <JarBlock saved={saved} /> },
         {
-          id: 'month', title: 'This month', size: 'm',
+          id: 'month', title: current ? 'This month' : 'Month overview', size: 'm',
           hint: <Stepper label={monthName(month)} prev="Previous month" next="Next month" onPrev={() => setMonth(addMonths(month, -1))} onNext={() => setMonth(addMonths(month, 1))} />,
           body: (
             <>
               <dl className="totals"><div><dt>In</dt><dd>{money(income)}</dd></div><div><dt>Out</dt><dd>{money(spent)}</dd></div><div><dt>Left</dt><dd data-testid="left">{money(income - spent)}</dd></div></dl>
-              {byCategory.length ? <ul className="cat-bars">{byCategory.map((x) => <li key={x.c}><span>{x.c}</span><i><b style={{ width: `${(x.n / byCategory[0].n) * 100}%`, background: x.color }} /></i><span>{money(x.n)}</span></li>)}</ul> : <Empty>No spending this month.</Empty>}
+              {byCategory.length ? <ul className="cat-bars">{byCategory.map((x) => <li key={x.c}><span>{x.c}</span><i><b style={{ width: `${(x.n / byCategory[0].n) * 100}%`, background: x.color }} /></i><span>{money(x.n)}</span></li>)}</ul> : <Empty>No spending {during}.</Empty>}
             </>
           ),
         },
         { id: 'add', title: 'Add an entry', size: 'm', body: <EntryForm /> },
         {
           id: 'entries', title: 'Entries', size: 'm', hint: monthName(month),
-          body: rows.length ? <ul className="list scroll">{rows.map((t) => <li key={t.id}><button type="button" className="line-btn" onClick={() => setEditing(t)}><span>{t.category}{t.note && <small> {t.note}</small>}</span><small>{shortDate(t.date)}</small><b className={t.type}>{t.type === 'in' ? '+' : '−'}{money(t.amount)}</b></button></li>)}</ul> : <Empty>Nothing logged this month.</Empty>,
+          body: rows.length ? <ul className="list scroll">{rows.map((t) => <li key={t.id}><button type="button" className="line-btn" onClick={() => setEditing(t)}><span>{t.category}{t.note && <small> {t.note}</small>}</span><small>{shortDate(t.date)}</small><b className={t.type}>{t.type === 'in' ? '+' : '−'}{money(t.amount)}</b></button></li>)}</ul> : <Empty>Nothing logged {during}.</Empty>,
         },
       ]} />
       {editing && <Dialog title="Edit entry" onClose={() => setEditing(null)}><EntryForm entry={editing} onDone={() => setEditing(null)} /></Dialog>}

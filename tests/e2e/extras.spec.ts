@@ -154,6 +154,40 @@ test('goals can count by themselves', async ({ page }) => {
   await page.locator('.jar-block').getByLabel('Amount').fill('50'); await page.keyboard.press('Enter')
   await go(page, 'goals')
   await expect(page.getByRole('progressbar', { name: 'Run a race' })).toHaveAttribute('aria-valuenow', '25')
+  await go(page, 'finances')
+  await page.locator('.jar-block').getByLabel('Amount').fill('150'); await page.keyboard.press('Enter')
+  await expect(page.getByText('Goal reached: Run a race')).toBeVisible()
+  await expect(page.locator('.confetti')).toHaveCount(1)
+})
+
+test('the last habit of the day is celebrated', async ({ page }) => {
+  await setUp(page)
+  for (const [i, name] of ['Morning walk', 'Drink water', 'Read 10 pages', 'Journal'].entries()) {
+    await expect(page.locator('.confetti')).toHaveCount(0)
+    await page.getByRole('checkbox', { name: new RegExp(name) }).click()
+    await expect(page.getByTestId('habit-count')).toHaveText(`${i + 1} of 4 done`)
+  }
+  await expect(page.locator('.confetti')).toHaveCount(1)
+})
+
+test('before the year starts, Year in dots says when it does', async ({ page }) => {
+  await setUp(page, '2026-12-27T09:20:00')
+  await go(page, 'year')
+  await expect(page.getByText('The dots start on Friday 1 January 2027.')).toBeVisible()
+})
+
+test('a plan can be changed from its day', async ({ page }) => {
+  await setUp(page)
+  await go(page, 'calendar')
+  await page.getByRole('button', { name: /^Wednesday 20 January/ }).click()
+  await page.getByLabel('Plan', { exact: true }).fill('Dentist')
+  await page.getByRole('button', { name: 'Add plan' }).click()
+  await go(page, 'year')
+  await page.locator('[data-date="2027-01-20"]').click()
+  await page.getByRole('button', { name: 'Dentist' }).click()
+  await page.getByLabel('Plan', { exact: true }).fill('Doctor')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('button', { name: 'Doctor' })).toBeVisible()
 })
 
 test('search finds things and opens them', async ({ page }) => {

@@ -4,7 +4,7 @@ import { repo } from '../db/repo'
 import type { Habit } from '../db/types'
 import { Blocks } from '../components/Blocks'
 import { useData, useNow, usePhase } from '../components/data'
-import { Journal, MoodPicker, WaterGlass } from '../components/daily'
+import { Journal, MoodPicker, useToggleHabit, WaterGlass } from '../components/daily'
 import { HabitEditor } from '../components/HabitEditor'
 import { Icon } from '../components/Icon'
 import { ScenePicker } from '../components/ScenePicker'
@@ -20,13 +20,14 @@ import { AgendaList, useAgenda } from './Calendar'
 function HabitCard({ habit, dates, today }: { habit: Habit; dates: Set<string>; today: string }) {
   const on = dates.has(today)
   const weekStart = useData().get('weekStart')
+  const toggle = useToggleHabit()
   const goal = habit.perWeek
   const count = goal ? weekCount(dates, today, weekStart) : 0
   const run = goal ? weekStreak(dates, today, goal, weekStart) : habitStreak(habit, dates, today)
   const unit = goal ? 'week' : 'day'
   const style = { '--habit': habit.color, '--habit-ink': readable(mix(habit.color, '#1d1a3c', 0.5), mix(habit.color, '#ffffff', 0.25), 5) } as React.CSSProperties
   return (
-    <button type="button" role="checkbox" aria-checked={on} aria-label={`${habit.name}, ${goal ? `${count} of ${goal} this week, ` : ''}${run} ${unit} streak`} className="habit" style={style} onClick={() => { play(on ? 'untick' : 'tick'); save(repo.toggleTick(habit.id, today)) }}>
+    <button type="button" role="checkbox" aria-checked={on} aria-label={`${habit.name}, ${goal ? `${count} of ${goal} this week, ` : ''}${run} ${unit} streak`} className="habit" style={style} onClick={() => { play(on ? 'untick' : 'tick'); toggle(habit.id, today) }}>
       <span className="habit-emoji">{habit.emoji}</span>
       <span className="habit-tick">{on && <Icon name="check" size={18} />}</span>
       <strong>{habit.name}{goal && <small>{count} of {goal} this week</small>}{habit.days && <small>{dayNames(habit.days, weekStart)}</small>}</strong>
