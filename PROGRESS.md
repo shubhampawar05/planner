@@ -41,6 +41,7 @@
 - Plans can be opened from a day's pop-up.
 - Amounts stay on one line on phones, and month titles fit the month shown.
 - Before 1 January, Year in dots says when the dots start.
+- Tapping on a phone no longer flashes a blue box over the button or card.
 
 ## Pending
 
