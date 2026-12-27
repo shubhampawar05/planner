@@ -38,6 +38,8 @@
 - Checks run on GitHub for pull requests and `main`.
 - Reaching the summit, and goals that count by themselves, are celebrated like finished to-dos.
 - Clearing sleep or steps offers Undo.
+- If the server loses the synced copy, any paired device can put it back with the same code.
+- Errors when entering a pairing code show in the form, not blurred behind the dialog.
 - Plans can be opened from a day's pop-up.
 - Amounts stay on one line on phones, and month titles fit the month shown.
 - Before 1 January, Year in dots says when the dots start.

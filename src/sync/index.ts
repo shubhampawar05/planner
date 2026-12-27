@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { db } from '../db/db'
 import { onLocalChange } from '../db/repo'
-import { createSync } from './client'
+import { createSync, MissingError } from './client'
 
 export const sync = createSync(db)
 
-export interface SyncStatus { busy: boolean; error: string | null }
+export interface SyncStatus { busy: boolean; error: string | null; missing?: boolean }
 let status: SyncStatus = { busy: false, error: null }
 const subs = new Set<() => void>()
 const set = (s: SyncStatus) => { status = s; subs.forEach((f) => f()) }
@@ -15,12 +15,12 @@ export const useSyncStatus = () =>
 
 export async function runSync(): Promise<void> {
   if (!(await sync.getState())) return set({ busy: false, error: null })
-  set({ busy: true, error: null })
+  set({ ...status, busy: true, error: null })
   try {
     await sync.syncNow()
     set({ busy: false, error: null })
   } catch (e) {
-    set({ busy: false, error: e instanceof Error ? e.message : 'Sync failed.' })
+    set({ busy: false, error: e instanceof Error ? e.message : 'Sync failed.', missing: e instanceof MissingError })
   }
 }
 

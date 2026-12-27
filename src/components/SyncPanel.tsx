@@ -23,14 +23,16 @@ function useServer() {
   return { server, field }
 }
 
-async function attempt(work: () => Promise<unknown>, setBusy: (b: boolean) => void): Promise<boolean> {
+const showError = (message: string) => toast(message, { error: true })
+
+async function attempt(work: () => Promise<unknown>, setBusy: (b: boolean) => void, onError = showError): Promise<boolean> {
   setBusy(true)
   try {
     await work()
     void runSync()
     return true
   } catch (e) {
-    toast(e instanceof TypeError ? 'Enter a full server address, such as https://planner.example.com' : (e as Error).message, { error: true })
+    onError(e instanceof TypeError ? 'Enter a full server address, such as https://planner.example.com' : (e as Error).message)
     return false
   } finally {
     setBusy(false)
@@ -42,11 +44,13 @@ export function JoinForm({ fresh, onDone }: { fresh?: boolean; onDone?: () => vo
   const [code, setCode] = useState('')
   const [mode, setMode] = useState<'replace' | 'combine'>('replace')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const { server, field } = useServer()
   return (
     <form className="stack" onSubmit={async (e) => {
       e.preventDefault()
-      if (await attempt(() => sync.join(cleanServer(server), code, fresh || mode === 'replace'), setBusy)) { toast('Your planner is here'); onDone?.() }
+      setError('')
+      if (await attempt(() => sync.join(cleanServer(server), code, fresh || mode === 'replace'), setBusy, setError)) { toast('Your planner is here'); onDone?.() }
     }}>
       <Field label="Pairing code" hint="On your other device, it is in Settings, under Sync.">
         <input className="code" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
@@ -58,6 +62,8 @@ export function JoinForm({ fresh, onDone }: { fresh?: boolean; onDone?: () => vo
         </>
       )}
       {field}
+      {/* Shown here, not as a toast: a toast sits behind the dialog this form can be in. */}
+      {error && <p className="field-error" role="alert">{error}</p>}
       <button className="btn primary" disabled={busy || !code.trim()}>{busy ? 'Connecting…' : 'Connect'}</button>
     </form>
   )
@@ -100,6 +106,12 @@ export function SyncPanel() {
       <p role="status" className={status.error ? 'field-error' : ''}>
         {status.error ?? (status.busy ? 'Syncing…' : waiting ? `${waiting} ${waiting === 1 ? 'change' : 'changes'} waiting to sync` : `Up to date. Last synced ${!state.lastSynced ? 'never' : ago < 1 ? 'just now' : `${ago} min ago`}.`)}
       </p>
+      {status.missing && (
+        <div className="stack">
+          <p>The server no longer has your planner, but it is still on this device. If you didn't delete the synced copy, you can put it back. Your code stays the same.</p>
+          <div className="row"><button type="button" className="btn primary" disabled={busy || status.busy} onClick={async () => { if (await attempt(() => sync.restore(), setBusy)) toast('Your planner is back on the server') }}>{busy ? 'Putting it back…' : 'Put my planner back'}</button></div>
+        </div>
+      )}
       <div>
         <p className="muted small">Enter this code on your other device. Anyone with it can open your planner, so keep it private. It can't be recovered if you lose every device.</p>
         {showCode ? <p className="code big-code" data-testid="pair-code">{formatCode(state.code)}</p> : null}

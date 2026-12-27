@@ -27,7 +27,7 @@
 | B7, B13 | 5 scenes, 4 times of day, picker | Test: scenes. All 20 versions seen |
 | B8 | 7 themes plus your colours | Test: settings |
 | B9 | Move, resize and hide blocks | Test: blocks. See the first limitation |
-| B10 | Phone and laptop sync | Test: sync in two browsers, plus 9 protocol tests |
+| B10 | Phone and laptop sync | Test: sync in two browsers, plus 10 protocol tests |
 | B11 | Streak, points, level | Test: habits, stats |
 | B16–B20 | Sleep dial, week chart, steps, workouts, meals, groceries | Test: health |
 | C1–C4 | Finances, Content, Monthly reset, Settings | Test: one per page |

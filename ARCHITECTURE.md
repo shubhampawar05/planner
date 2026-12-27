@@ -80,6 +80,8 @@ The pairing code is 160 random bits. HKDF derives from it a space id, an access 
 
 Each round pulls, then pushes. On an equal timestamp the server's copy wins, so devices converge. The server sees record sizes and times, not content or table names.
 
+If the server loses its copy, devices get a 404 and Settings offers **Put my planner back**, which creates the space again under the same code. It is never automatic, because a copy deleted on purpose looks the same. Downloads carry the space's creation time; when that changes, a device starts from the beginning and queues everything it holds, so nothing is missed.
+
 ## Updates
 
 A new version is downloaded in the background and offered in a message; the page reloads only when **Update** is pressed, in that tab only (`src/update.ts`). Otherwise it starts once every tab is closed.

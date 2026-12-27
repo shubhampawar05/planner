@@ -82,7 +82,7 @@ export function createApp(opts: Options): Server {
     CREATE INDEX IF NOT EXISTS records_seq ON records (space, seq);
   `)
   const q = {
-    space: db.prepare('SELECT token, seq, bytes FROM spaces WHERE id = ?'),
+    space: db.prepare('SELECT token, seq, bytes, created FROM spaces WHERE id = ?'),
     addSpace: db.prepare('INSERT INTO spaces (id, token, created) VALUES (?, ?, ?)'),
     dropSpace: db.prepare('DELETE FROM spaces WHERE id = ?'),
     setSpace: db.prepare('UPDATE spaces SET seq = ?, bytes = ? WHERE id = ?'),
@@ -94,7 +94,7 @@ export function createApp(opts: Options): Server {
 
   function authorise(req: IncomingMessage, id: string) {
     const token = req.headers.authorization?.replace(/^Bearer /, '') ?? ''
-    const space = q.space.get(id) as { token: Uint8Array; seq: number; bytes: number } | undefined
+    const space = q.space.get(id) as { token: Uint8Array; seq: number; bytes: number; created: number } | undefined
     // The same answer for "missing" and "wrong token" gives nothing away.
     if (!space || !timingSafeEqual(sha(token), space.token)) throw new HttpError(404, 'Not found.')
     return space
@@ -120,7 +120,7 @@ export function createApp(opts: Options): Server {
       return { ok: true }
     }
     if (changes && req.method === 'GET') {
-      authorise(req, id)
+      const { created } = authorise(req, id)
       const since = Number(url.searchParams.get('since') ?? 0)
       if (!Number.isSafeInteger(since) || since < 0) throw new HttpError(400, 'Bad cursor.')
       const out: Change[] = []
@@ -133,7 +133,7 @@ export function createApp(opts: Options): Server {
         bytes += r.body.length
         cursor = r.seq
       }
-      return { changes: out, cursor, more }
+      return { changes: out, cursor, more, created }
     }
     if (changes && req.method === 'POST') {
       authorise(req, id)

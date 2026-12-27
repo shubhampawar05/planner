@@ -13,7 +13,7 @@ Recommended: **Railway's free plan**. No card, so nothing to be billed. Details 
 
 Railway includes $5 of usage a month. At its listed rates this planner's memory costs about $1 a month even if it never sleeps, so it should fit easily.
 
-**The main risk:** Railway's pages disagree on how long it keeps stored data once free credit has run out; one says 30 days. Your devices each hold a full copy, so you would lose the sync server, not your planner. If the server is ever reset, turn sync off and on again on one device, then pair the other with the new code.
+**The main risk:** Railway's pages disagree on how long it keeps stored data once free credit has run out; one says 30 days. Your devices each hold a full copy, so you would lose the sync server, not your planner. If the server is ever reset, open **Settings → Sync** on a device that has your planner and press **Put my planner back**. The code stays the same. If `ALLOW_NEW_SPACES` is `false`, set it to `true` and deploy first.
 
 ## 1. Back up
 
@@ -71,6 +71,8 @@ If you ever press **Delete synced copy** and want to start again, set it back to
 - **Update the app:** run `npm run check`, commit and `git push`, then redeploy in Railway if it doesn't start by itself.
 - **Backups:** download one from Settings now and then. Don't rely on the free server as your only copy.
 - **Shut it down:** delete the project in Railway's dashboard. Your devices keep their copies.
+
+- **"No synced planner was found for this code" on every device:** the server lost its data, most often because no Volume is mounted at `/data`. Fix that first (step 3.4), or the next deploy loses it again. Then put the planner back as described at the top.
 
 ## What the host can see
 
