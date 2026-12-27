@@ -207,6 +207,30 @@ describe('sync', () => {
     expect(await live(b.db, 'todos')).toMatchObject([{ text: 'on a plane' }])
   })
 
+  it('puts a lost planner back with the same code, and other devices catch up', async () => {
+    const { a, b, code } = await pair()
+    await a.repo.put('todos', { ...todo('only on laptop'), id: 'l' })
+    await a.sync.syncNow()
+    // The server restarts without its disk. Keep the address, since devices remember it.
+    const port = Number(new URL(url).port)
+    await new Promise<void>((r) => { server.close(() => r()); server.closeAllConnections() })
+    server = createApp({ dbPath: ':memory:', allowNewSpaces: true, maxSpaceBytes: 50_000_000 })
+    await new Promise<void>((r) => server.listen(port, '127.0.0.1', r))
+    await expect(b.sync.syncNow()).rejects.toThrow('No synced planner')
+
+    await b.repo.put('todos', { ...todo('new on phone'), id: 'p' })
+    await b.sync.restore()
+    const c = device()
+    await c.sync.join(url, code, true)
+    expect(await live(c.db, 'todos')).toHaveLength(2)
+
+    await a.sync.syncNow(); await b.sync.syncNow(); await c.sync.syncNow()
+    for (const d of [a, b, c]) expect((await live(d.db, 'todos')).map((t) => t.id).sort()).toEqual(['l', 'p', 't'])
+    expect(await a.db.outbox.count()).toBe(0)
+    await a.sync.syncNow()
+    expect(await a.db.outbox.count()).toBe(0)
+  })
+
   it('can remove the synced copy and enforce limits', async () => {
     const { a, b } = await pair()
     await a.sync.deleteRemote()

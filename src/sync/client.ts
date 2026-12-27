@@ -3,10 +3,13 @@ import { createRepo } from '../db/repo'
 import { TABLES, type Rec, type TableName } from '../db/types'
 import { deriveKeys, formatCode, isCode, newCode, open, recordKey, seal, type Keys } from './crypto'
 
-export interface SyncState { code: string; server: string; cursor: number; lastSynced: number }
+/** `created` tells one server copy from a later one made with the same code. */
+export interface SyncState { code: string; server: string; cursor: number; lastSynced: number; created?: number }
 interface Change { key: string; updatedAt: number; body: string }
 
 export class SyncError extends Error {}
+/** The server answered, but holds nothing for this code. */
+export class MissingError extends SyncError {}
 
 const PUSH_BYTES = 3_000_000
 const PUSH_COUNT = 400
@@ -39,7 +42,7 @@ export function createSync(db: PlannerDB, fetcher: typeof fetch = (...a) => fetc
     const isJson = res.headers.get('content-type')?.includes('application/json')
     if (res.ok && isJson) return (await res.json()) as T
     if (!isJson) throw new SyncError('There is no sync server at this address.')
-    if (res.status === 404) throw new SyncError('No synced planner was found for this code.')
+    if (res.status === 404) throw new MissingError('No synced planner was found for this code.')
     const { error } = (await res.json().catch(() => ({}))) as { error?: string }
     throw new SyncError(error ?? `The sync server answered with an error (${res.status}).`)
   }
@@ -49,7 +52,17 @@ export function createSync(db: PlannerDB, fetcher: typeof fetch = (...a) => fetc
       const s = await getState()
       if (!s) return
       const k = await keysFor(s.code)
-      const page = await call<{ changes: Change[]; cursor: number; more: boolean }>(s, 'GET', `/changes?since=${s.cursor}`)
+      const page = await call<{ changes: Change[]; cursor: number; more: boolean; created?: number }>(s, 'GET', `/changes?since=${s.cursor}`)
+      if (page.created && page.created !== s.created && (s.created || s.cursor)) {
+        // The server lost its copy and another was started: our place in the old one means nothing.
+        // Read it from the beginning, and offer everything here in case the new copy lacks it.
+        await db.transaction('rw', [...TABLES, 'outbox', 'local'], async () => {
+          if ((await getState())?.code !== s.code) return
+          await createRepo(db).queueAll()
+          await setState({ ...s, cursor: 0, created: page.created })
+        })
+        continue
+      }
       const incoming: { table: TableName; rec: Rec }[] = []
       for (const c of page.changes) {
         const { table, rec } = (await open(k, c.key, c.updatedAt, c.body)) as { table: TableName; rec: Rec }
@@ -65,7 +78,7 @@ export function createSync(db: PlannerDB, fetcher: typeof fetch = (...a) => fetc
           await db.rows(table).put(rec)
           await db.outbox.delete(`${table}:${rec.id}`)
         }
-        await setState({ ...s, cursor: page.cursor })
+        await setState({ ...s, cursor: page.cursor, created: page.created })
       })
       if (!page.more) return
     }
@@ -146,6 +159,15 @@ export function createSync(db: PlannerDB, fetcher: typeof fetch = (...a) => fetc
     await syncNow()
   }
 
+  /** Puts the planner back on a server that lost it, with the same code. The next pull notices and uploads everything. */
+  async function restore(): Promise<void> {
+    const s = await getState()
+    if (!s) return
+    await running?.catch(() => {})
+    await call(s, 'PUT')
+    await syncNow()
+  }
+
   /** Stops syncing here. The planner stays on this device. */
   async function disable(): Promise<void> {
     await db.local.delete('sync')
@@ -158,5 +180,5 @@ export function createSync(db: PlannerDB, fetcher: typeof fetch = (...a) => fetc
     await disable()
   }
 
-  return { getState, syncNow, enable, join, disable, deleteRemote }
+  return { getState, syncNow, enable, join, restore, disable, deleteRemote }
 }
