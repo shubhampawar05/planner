@@ -164,7 +164,7 @@ test('vision board: stickers and words', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Done' }).click()
   await page.locator('.pin.word .pin-body').click()
   await page.getByRole('button', { name: 'Edit words' }).click()
-  await page.getByLabel('Words').fill('Run further')
+  await page.getByRole('textbox', { name: 'Words' }).fill('Run further')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('.pin.word')).toContainText('Run further')
   await page.locator('.pin.sticker .pin-body').press('Delete')

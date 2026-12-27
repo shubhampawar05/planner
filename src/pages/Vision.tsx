@@ -25,7 +25,10 @@ const heightOf = (it: BoardItem, w: number) => w * it.ratio
 
 function Item({ item, board, selected, onSelect, onEdit, top }: { item: BoardItem; board: React.RefObject<HTMLDivElement | null>; selected: boolean; onSelect: () => void; onEdit: () => void; top: number }) {
   const photo = useLiveQuery(async () => (item.photoId ? ((await db.rows('photos').get(item.photoId)) as Photo | undefined) : undefined), [item.photoId])
-  const [live, setLive] = useState<{ x: number; y: number; w: number } | null>(null)
+  const [drag, setDrag] = useState<{ x: number; y: number; w: number; savedOver?: number } | null>(null)
+  // After letting go, the dragged place is used until the saved one arrives. Otherwise the item jumps back
+  // for a moment, and a drag started in that moment would save the old place again.
+  const live = drag && (drag.savedOver === undefined || item.updatedAt <= drag.savedOver) ? drag : null
   const pos = live ?? item
   // Keeps at least the middle of every item on the board, so nothing can be lost off the edge.
   const keep = (p: { x: number; y: number; w: number }) => ({ w: p.w, x: clamp(p.x, -p.w / 2, 1 - p.w / 2), y: clamp(p.y, -heightOf(item, p.w) / 2, TALL - heightOf(item, p.w) / 2) })
@@ -45,14 +48,19 @@ function Item({ item, board, selected, onSelect, onEdit, top }: { item: BoardIte
     const move = (ev: PointerEvent) => {
       const [dx, dy] = [(ev.clientX - from.x) / width, (ev.clientY - from.y) / width]
       if (!next && Math.hypot(dx, dy) * width < 4) return
-      next = keep(mode === 'move' ? { x: item.x + dx, y: item.y + dy, w: item.w } : { x: item.x, y: item.y, w: clamp(item.w + dx, LEAST[item.kind], 0.9) })
-      setLive(next)
+      next = keep(mode === 'move' ? { x: pos.x + dx, y: pos.y + dy, w: pos.w } : { x: pos.x, y: pos.y, w: clamp(pos.w + dx, LEAST[item.kind], 0.9) })
+      setDrag(next)
     }
     const end = () => {
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', end)
       el.removeEventListener('pointercancel', end)
-      if (next) save(repo.patch('board', item.id, { ...next, ...(item.z < top ? { z: top + 1 } : {}) }).then(() => setLive(null)))
+      if (!next) return
+      const place = next
+      save(repo.patch('board', item.id, (prev) => {
+        setDrag({ ...place, savedOver: prev.updatedAt })
+        return { ...place, ...(prev.z < top ? { z: top + 1 } : {}) }
+      }).catch((e) => { setDrag(null); throw e }))
     }
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', end)

@@ -46,6 +46,7 @@
 - "Make a collage" mixes the photos and notes into an overlapping collage that covers the board. Each tap gives a new mix, with Undo.
 - The vision board has stickers (16 drawn ones in any of 8 colours, 24 emoji) and words, ready-made or your own, in three styles. New ones go where there is room, and a collage puts them in gaps and on edges.
 - Setup offers "Just make a vision board", which needs only a name. The rest of the planner can be set up later from the board.
+- Resizing something on the vision board right after moving it no longer puts it back in its old place.
 
 ## Pending
 
