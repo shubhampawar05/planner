@@ -27,9 +27,19 @@
 - Every device asks the browser to keep its data, not only the one that did the setup.
 - The monthly habit figure ignores days before a habit was added or after it was archived. Habits made before this change have no start date and count for the whole month.
 - A new version asks before it reloads the page.
+- The header is shorter on phones, so habits are on the first screen.
+- To-dos can be set for later days and can repeat.
+- Habits can be done a number of times a week, or on chosen weekdays, instead of daily.
+- Health has a day picker, so past days can be corrected.
+- Goals can follow the savings jar, workouts or a habit.
+- Search across everything typed (Ctrl or ⌘ and K).
+- Reminders for plans and habits while the planner is open, and a monthly suggestion to back up.
+- The server compresses text files: the main script went from 460 KB to 134 KB.
+- Checks run on GitHub for pull requests and `main`.
 
 ## Pending
 
+- Reminders on a closed phone: needs the server online first.
 - Try it on a real iPhone and Android phone, and in Safari and Firefox.
 - Build the Docker image.
 - Put the server online: steps in `HOSTING.md`, not yet run.

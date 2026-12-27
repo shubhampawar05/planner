@@ -3,8 +3,8 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
-  workers: 6,
-  timeout: 20_000,
+  workers: process.env.CI ? 2 : 4, // With more, the slowest tests run out of time.
+  timeout: process.env.CI ? 60_000 : 20_000,
   reporter: 'list',
   use: { baseURL: 'http://localhost:8799', channel: 'chrome', trace: 'retain-on-failure' },
   webServer: {

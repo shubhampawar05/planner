@@ -13,10 +13,13 @@ const clean = (n: number) => Math.round(n * 100) / 100
 const amount = (n: number, unit: string) => (unit === '%' ? `${n}%` : `${n.toLocaleString()} ${unit}`.trim())
 
 function GoalForm({ goal, order, onClose }: { goal?: Goal; order: number; onClose: () => void }) {
-  const [f, setF] = useState({ title: goal?.title ?? '', note: goal?.note ?? '', unit: goal?.unit ?? '%', current: String(goal?.current ?? 0), target: String(goal?.target ?? 100), step: String(goal?.step ?? 5) })
+  const d = useData()
+  const [f, setF] = useState({ source: goal?.source ?? '', title: goal?.title ?? '', note: goal?.note ?? '', unit: goal?.unit ?? '%', current: String(goal?.current ?? 0), target: String(goal?.target ?? 100), step: String(goal?.step ?? 5) })
   const [tried, setTried] = useState(false)
   const n = { current: Number(f.current), target: Number(f.target), step: Number(f.step) }
   const bad = { title: !f.title.trim(), current: !(n.current >= 0), target: !(n.target > 0), step: !(n.step > 0) }
+  // Linked goals start with the unit they are counted in.
+  const link = (source: string) => setF({ ...f, source, unit: source === 'savings' ? d.get('currency') : source === 'workouts' ? 'workouts' : source ? 'days' : f.unit })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   return (
     <Dialog title={goal ? 'Edit goal' : 'New goal'} onClose={onClose}>
@@ -24,18 +27,24 @@ function GoalForm({ goal, order, onClose }: { goal?: Goal; order: number; onClos
         e.preventDefault()
         setTried(true)
         if (Object.values(bad).some(Boolean)) return
-        const rec = { title: f.title.trim(), note: f.note.trim(), unit: f.unit.trim(), ...n, current: Math.min(n.current, n.target) }
+        const rec = { title: f.title.trim(), note: f.note.trim(), unit: f.unit.trim(), source: f.source || undefined, ...n, current: Math.min(n.current, n.target) }
         save(goal ? repo.patch('goals', goal.id, rec) : repo.put('goals', { ...rec, order }))
         onClose()
       }}>
         <Field label="Goal" error={tried && bad.title ? 'Give the goal a name.' : undefined}><input value={f.title} maxLength={120} onChange={set('title')} /></Field>
+        <Field label="Progress comes from" hint={f.source ? 'It counts by itself, from everything logged so far.' : undefined}>
+          <select value={f.source} onChange={(e) => link(e.target.value)}>
+            <option value="">Me, with plus and minus</option><option value="savings">My savings jar</option><option value="workouts">My workouts</option>
+            {d.allHabits.map((h) => <option key={h.id} value={`habit:${h.id}`}>Ticks of {h.name}</option>)}
+          </select>
+        </Field>
         <div className="row fields">
-          <Field label="Progress so far" error={tried && bad.current ? 'Enter 0 or more.' : undefined}><input type="number" min="0" step="any" inputMode="decimal" value={f.current} onChange={set('current')} /></Field>
+          {!f.source && <Field label="Progress so far" error={tried && bad.current ? 'Enter 0 or more.' : undefined}><input type="number" min="0" step="any" inputMode="decimal" value={f.current} onChange={set('current')} /></Field>}
           <Field label="Target" error={tried && bad.target ? 'Enter a number above 0.' : undefined}><input type="number" min="0" step="any" inputMode="decimal" value={f.target} onChange={set('target')} /></Field>
         </div>
         <div className="row fields">
           <Field label="Counted in" hint="%, books, km…"><input value={f.unit} maxLength={16} onChange={set('unit')} /></Field>
-          <Field label="Each tap adds" error={tried && bad.step ? 'Enter a number above 0.' : undefined}><input type="number" min="0" step="any" inputMode="decimal" value={f.step} onChange={set('step')} /></Field>
+          {!f.source && <Field label="Each tap adds" error={tried && bad.step ? 'Enter a number above 0.' : undefined}><input type="number" min="0" step="any" inputMode="decimal" value={f.step} onChange={set('step')} /></Field>}
         </div>
         <Field label="Why it matters"><textarea rows={2} value={f.note} maxLength={500} onChange={set('note')} /></Field>
         <footer className="row between">
@@ -60,11 +69,11 @@ function GoalBody({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
       <p className="big-number">{Math.floor(pct)}%</p>
       <div className="progress" role="progressbar" aria-label={goal.title} aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
       <div className="row between">
-        <span className="muted">{goal.unit === '%' ? (pct >= 100 ? 'Done' : 'So far') : `${amount(goal.current, goal.unit)} of ${amount(goal.target, goal.unit)}`}</span>
+        <span className="muted">{goal.unit === '%' ? (pct >= 100 ? 'Done' : 'So far') : goal.source ? `${goal.current.toLocaleString()} of ${amount(goal.target, goal.unit)}` : `${amount(goal.current, goal.unit)} of ${amount(goal.target, goal.unit)}`}</span>
         <span className="row">
           <IconButton icon="edit" label={`Edit ${goal.title}`} onClick={onEdit} />
-          <IconButton className="round" icon="minus" label={`Less progress on ${goal.title}`} disabled={goal.current <= 0} onClick={() => bump(-1)} />
-          <IconButton className="round solid" icon="plus" label={`More progress on ${goal.title}`} disabled={goal.current >= goal.target} onClick={() => bump(1)} />
+          {goal.source ? <small>counts by itself</small> : <><IconButton className="round" icon="minus" label={`Less progress on ${goal.title}`} disabled={goal.current <= 0} onClick={() => bump(-1)} />
+          <IconButton className="round solid" icon="plus" label={`More progress on ${goal.title}`} disabled={goal.current >= goal.target} onClick={() => bump(1)} /></>}
         </span>
       </div>
     </div>

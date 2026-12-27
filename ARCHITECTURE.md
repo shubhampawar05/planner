@@ -35,10 +35,10 @@ Every record has `id`, `updatedAt` and, once deleted, `deleted: 1` (kept so the 
 | Table | Id | Fields |
 |---|---|---|
 | settings | key | value (profile, theme, scene, goals for health, jar, block layouts) |
-| goals | random | title, note, current, target, step, unit, order |
-| habits | random | name, emoji, color, order, created, archived |
+| goals | random | title, note, current, target, step, unit, order, source |
+| habits | random | name, emoji, color, order, created, archived, perWeek or days |
 | ticks | `habitId:date` | habitId, date |
-| todos | random | text, date, done, order |
+| todos | random, or `repeatId:date` | text, date, done, order; every, until (repeating); repeatId (a ticked day of one) |
 | days | `date:kind` | date, kind (mood, journal, water, sleep, steps), value |
 | plans | random | date, time, title, note, color |
 | workouts | random | date, type, minutes |
@@ -54,6 +54,14 @@ Every record has `id`, `updatedAt` and, once deleted, `deleted: 1` (kept so the 
 Relations: tick → habit, board → photo. Archiving a habit keeps its ticks; deleting an archived one deletes them; deleting a photo item deletes the photo. Local-only tables: `outbox`, `local`.
 
 Fixed ids (`date:kind`) mean two devices filling in the same day merge rather than duplicate.
+
+A repeating to-do is one record in `todos` with `every` set. Its days are worked out when shown (`src/lib/todos.ts`) and stored only once ticked. It lives in the same table so that no database upgrade is needed and a device on an older version still syncs.
+
+A goal with a `source` (savings, workouts or a habit) has its progress worked out by `DataProvider`, never stored.
+
+## Reminders
+
+`Nudges.tsx` checks once a minute while the planner is open and shows a message, plus a system notification when the browser allows it. What was shown is recorded in the `local` table, so several tabs show it once. Nothing is sent to a server, so a closed planner can't remind you.
 
 ## Write path
 
@@ -82,4 +90,4 @@ A new version is downloaded in the background and offered in a message; the page
 
 ## Security
 
-Access tokens are stored hashed and compared in constant time. Request and storage sizes are capped. New spaces can be closed with `ALLOW_NEW_SPACES=false`. The server sends a strict Content-Security-Policy. User text is only rendered through React, and backups are validated before import.
+Access tokens are stored hashed and compared in constant time. Request and storage sizes are capped. New spaces can be closed with `ALLOW_NEW_SPACES=false`. The server sends a strict Content-Security-Policy, and compresses text files with Brotli or gzip. User text is only rendered through React, and backups are validated before import.

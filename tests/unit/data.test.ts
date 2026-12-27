@@ -1,5 +1,10 @@
 import 'fake-indexeddb/auto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { request } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../../server/app'
 import { exportBackup, importBackup } from '../../src/db/backup'
@@ -30,6 +35,15 @@ describe('repository', () => {
     await undo()
     expect(await live(db, 'todos')).toMatchObject([{ text: 'a', done: false }])
   })
+  it('ticks a day of a repeating to-do once, and two devices agree on its id', async () => {
+    const { db, repo } = device()
+    await repo.put('todos', { ...todo('Bins'), id: 'r', every: 'day' })
+    await repo.toggleRepeat('r', '2027-01-02')
+    expect(await db.rows('todos').get('r:2027-01-02')).toMatchObject({ text: 'Bins', date: '2027-01-02', done: true, repeatId: 'r' })
+    await Promise.all([repo.toggleRepeat('r', '2027-01-02'), repo.toggleRepeat('r', '2027-01-02'), repo.toggleRepeat('r', '2027-01-02')])
+    expect(await db.rows('todos').get('r:2027-01-02')).toMatchObject({ done: false })
+    expect(await db.outbox.get('todos:r:2027-01-02')).toBeTruthy()
+  })
   it('round-trips a backup and removes what is not in it', async () => {
     const a = device()
     await a.repo.put('todos', todo('keep'))
@@ -46,6 +60,42 @@ describe('repository', () => {
     await expect(importBackup(JSON.stringify({ app: 'life-planner', version: 1, tables: { todos: [{ id: 'x' }] } }), db)).rejects.toThrow('damaged')
     await expect(importBackup(JSON.stringify({ app: 'life-planner', version: 1, tables: { photos: [{ id: 'x', data: 'javascript:1' }] } }), db)).rejects.toThrow('damaged')
     expect(await live(db, 'todos')).toHaveLength(1)
+  })
+})
+
+describe('server files', () => {
+  it('compresses text for browsers that accept it, and notices new versions', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'planner-'))
+    const text = 'const a = 1\n'.repeat(500)
+    writeFileSync(join(dir, 'a.js'), text)
+    writeFileSync(join(dir, 'a.png'), 'picture')
+    const app = createApp({ dbPath: ':memory:', staticDir: dir, allowNewSpaces: true, maxSpaceBytes: 1 })
+    await new Promise<void>((r) => app.listen(0, '127.0.0.1', r))
+    const get = (path: string, accept: string, method = 'GET') => new Promise<{ encoding?: string; length: number; status?: number; body: Buffer }>((done, fail) => {
+      request({ port: (app.address() as AddressInfo).port, host: '127.0.0.1', path, method, headers: { 'accept-encoding': accept } }, (res) => {
+        const parts: Buffer[] = []
+        res.on('data', (c) => parts.push(c)).on('end', () => done({ encoding: res.headers['content-encoding'], length: Number(res.headers['content-length']), status: res.statusCode, body: Buffer.concat(parts) }))
+      }).on('error', fail).end()
+    })
+    try {
+      const br = await get('/a.js', 'gzip, deflate, br')
+      expect(br.encoding).toBe('br')
+      expect(br.length).toBe(br.body.length)
+      expect(brotliDecompressSync(br.body).toString()).toBe(text)
+      const gz = await get('/a.js', 'br;q=0, gzip')
+      expect(gz.encoding).toBe('gzip')
+      expect(gunzipSync(gz.body).toString()).toBe(text)
+      expect(await get('/a.js', '')).toMatchObject({ encoding: undefined, length: text.length })
+      expect(await get('/a.js', 'br', 'HEAD')).toMatchObject({ encoding: 'br', length: br.length, body: Buffer.alloc(0) })
+      expect(await get('/a.png', 'br')).toMatchObject({ encoding: undefined, body: Buffer.from('picture') })
+      expect((await get('/missing.js', 'br')).status).toBe(404)
+      await new Promise((r) => setTimeout(r, 20))
+      writeFileSync(join(dir, 'a.js'), 'new')
+      expect(brotliDecompressSync((await get('/a.js', 'br')).body).toString()).toBe('new')
+    } finally {
+      await new Promise<void>((r) => { app.close(() => r()); app.closeAllConnections() })
+      rmSync(dir, { recursive: true })
+    }
   })
 })
 

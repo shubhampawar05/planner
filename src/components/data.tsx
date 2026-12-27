@@ -1,9 +1,10 @@
 import { liveQuery } from 'dexie'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { db } from '../db/db'
 import type { TableName, Tables } from '../db/types'
 import { iso, phaseAt, type Phase } from '../lib/dates'
 import { THEMES, type Theme } from '../lib/color'
+import { goalNow } from '../lib/stats'
 import type { SceneId } from '../scene/lands'
 
 type Loaded = { [K in Exclude<TableName, 'photos'>]: Tables[K][] }
@@ -28,16 +29,27 @@ export interface SettingsShape {
   goalWorkouts: number
   jarName: string
   jarTarget: number
+  remindPlans: boolean
+  /** Minutes before a plan starts. */
+  remindBefore: number
+  remindHabits: boolean
+  remindAt: string
+  /** Days a backup was last made and last suggested. */
+  lastBackup: string
+  backupAsked: string
 }
 const DEFAULTS: SettingsShape = {
   name: '', word: '', theme: 'mine', c1: THEMES[0].c1, c2: THEMES[0].c2, scene: 'alpine', phase: 'auto', face: '', sound: true, motion: true,
   currency: 'USD', weekStart: 1, goalSleep: 8, goalSteps: 8000, goalWorkouts: 3, jarName: '', jarTarget: 0,
+  remindPlans: false, remindBefore: 10, remindHabits: false, remindAt: '20:00', lastBackup: '', backupAsked: '',
 }
 
 interface Data extends Loaded {
   /** Habits in use. `allHabits` also has the archived ones, for looking back. */
   habits: Tables['habits'][]
   allHabits: Tables['habits'][]
+  /** Repeating to-dos. `todos` has the one-off ones and the ticked days of these. */
+  repeats: Tables['todos'][]
   get: <K extends keyof SettingsShape>(key: K) => SettingsShape[K]
   raw: (key: string) => unknown
   /** A day's mood, journal, water, sleep or steps. */
@@ -72,6 +84,9 @@ export function DataProvider({ children, loading, failed }: { children: ReactNod
       ...t,
       habits: t.habits.filter((h) => !h.archived),
       allHabits: t.habits,
+      todos: t.todos.filter((x) => !x.every),
+      repeats: t.todos.filter((x) => x.every),
+      goals: t.goals.map((g) => (g.source ? { ...g, current: goalNow(g, t) } : g)),
       get: (key) => (settings.get(key) ?? DEFAULTS[key]) as never,
       raw: (key) => settings.get(key),
       day: (date, kind) => days.get(`${date}:${kind}`),
@@ -105,14 +120,16 @@ export function usePhase(): Phase {
   return set === 'auto' ? phaseAt(hour) : set
 }
 
-/* ---------- Routing: the page name after the # ---------- */
+/* ---------- Routing: #/page, or #/page/day-or-month to open a page there ---------- */
 export const PAGES = [
   { id: 'today', name: 'Today' }, { id: 'calendar', name: 'Calendar' }, { id: 'health', name: 'Health' }, { id: 'goals', name: 'Goals' },
   { id: 'finances', name: 'Finances' }, { id: 'content', name: 'Content' }, { id: 'vision', name: 'Vision board' }, { id: 'year', name: 'Year in dots' },
   { id: 'reset', name: 'Monthly reset' }, { id: 'settings', name: 'Settings' },
 ] as const
 export type PageId = (typeof PAGES)[number]['id']
-export function usePage(): PageId {
-  const read = useCallback(() => PAGES.find((p) => p.id === location.hash.slice(2))?.id ?? 'today', [])
-  return useSyncExternalStore((f) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, read)
-}
+const subscribeHash = (f: () => void) => { addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }
+const readPage = () => PAGES.find((p) => p.id === location.hash.split('/')[1])?.id ?? 'today'
+const readWhen = () => location.hash.split('/')[2]?.match(/^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$/)?.[0] ?? ''
+export const usePage = (): PageId => useSyncExternalStore(subscribeHash, readPage)
+/** The day or month in the address, or an empty string. */
+export const useWhen = (): string => useSyncExternalStore(subscribeHash, readWhen)

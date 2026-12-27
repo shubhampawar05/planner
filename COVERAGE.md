@@ -32,7 +32,9 @@
 | B16–B20 | Sleep dial, week chart, steps, workouts, meals, groceries | Test: health |
 | C1–C4 | Finances, Content, Monthly reset, Settings | Test: one per page |
 
-Also tested: today's plans on Today, asking the browser to keep the data after setup and restore, new versions waiting for **Update**, accessibility rules (WCAG 2.1 A and AA, by axe) on every page in morning and night scenes, keyboard use, backup and restore, damaged backups, sync conflicts, and that the server never receives readable text.
+Also tested: to-dos for later days and repeating ones, habits a few times a week or on chosen weekdays, correcting past health days, goals that count by themselves, search, reminders (with a stand-in for system notifications), the backup suggestion, habits on a phone's first screen, compressed files, today's plans on Today, asking the browser to keep the data after setup and restore, new versions waiting for **Update**, accessibility rules (WCAG 2.1 A and AA, by axe) on every page in morning and night scenes, keyboard use, backup and restore, damaged backups, sync conflicts, and that the server never receives readable text.
+
+The same checks are set up to run on GitHub for every pull request (`.github/workflows/check.yml`).
 
 ## Limitations
 
@@ -43,4 +45,6 @@ Also tested: today's plans on Today, asking the browser to keep the data after s
 5. If the same journal entry is edited on two devices before they sync, the newest version replaces the other.
 6. Automated accessibility scans can't fully judge text over the illustrated scenes.
 7. The planner covers 2027 only. The year is one constant in `src/config.ts`.
-8. `npm audit` lists 4 moderate advisories in the offline-support build tool. None are in the shipped app or server.
+8. Reminders only come while the planner is open. Reminding a closed phone needs push messages from an online server.
+9. Changing how often a habit is done also changes how past months are judged.
+10. `npm audit` lists 4 moderate advisories in the offline-support build tool. None are in the shipped app or server.

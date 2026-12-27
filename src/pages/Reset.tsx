@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { MOODS } from '../config'
 import { repo } from '../db/repo'
 import { Blocks } from '../components/Blocks'
-import { useData, useNow } from '../components/data'
+import { useData, useNow, useWhen } from '../components/data'
 import { Face } from '../components/daily'
 import { PageHead } from '../components/PageHead'
 import { DraftArea, save, Stepper } from '../components/ui'
 import { addMonths, daysInMonth, monthName, monthOf } from '../lib/dates'
 import { formatMoney } from '../lib/money'
 import { habitsKept } from '../lib/stats'
+import { todosOn } from '../lib/todos'
 
 const QUESTIONS = [
   { id: 'well', q: 'What went well?' },
@@ -19,7 +20,8 @@ const QUESTIONS = [
 export function Reset() {
   const d = useData()
   const { today } = useNow()
-  const [month, setMonth] = useState(monthOf(today))
+  const when = useWhen()
+  const [month, setMonth] = useState(monthOf(when || today))
   const answer = (field: string, m = month) => d.reviews.find((r) => r.id === `${m}:${field}`)?.value ?? ''
   const area = (field: string, label: string) => (
     <DraftArea key={`${month}:${field}`} rows={4} aria-label={label} value={answer(field)} maxLength={5000} onSave={(v) => {
@@ -29,8 +31,9 @@ export function Reset() {
   )
 
   const inMonth = <T extends { date: string }>(rows: T[]) => rows.filter((r) => monthOf(r.date) === month)
-  const kept = habitsKept(d.allHabits, d.ticks, daysInMonth(month).filter((x) => x <= today))
-  const todos = inMonth(d.todos)
+  const days = daysInMonth(month).filter((x) => x <= today)
+  const kept = habitsKept(d.allHabits, d.ticks, days, d.get('weekStart'))
+  const todos = days.flatMap((x) => todosOn(d.todos, d.repeats, x))
   const moods = inMonth(d.days).filter((x) => x.kind === 'mood').map((x) => Number(x.value))
   const saved = inMonth(d.deposits).reduce((s, x) => s + x.amount, 0)
   const stats = [

@@ -3,8 +3,8 @@ import { play } from '../lib/sound'
 import { Icon, type IconName } from './Icon'
 
 /* ---------- Toasts ---------- */
-/** A sticky toast stays until it is answered. */
-interface Toast { id: number; text: string; error?: boolean; sticky?: boolean; action?: { label: string; run: () => void } }
+/** A sticky toast stays until it is answered. `dismiss` names the button that only closes it. */
+interface Toast { id: number; text: string; error?: boolean; sticky?: boolean; dismiss?: string; action?: { label: string; run: () => void } }
 let toasts: Toast[] = []
 let nextToast = 1
 const toastSubs = new Set<() => void>()
@@ -39,7 +39,7 @@ export function Toasts() {
         <div key={t.id} className={`toast ${t.error ? 'error' : ''}`}>
           <span>{t.text}</span>
           {t.action && <button onClick={() => { t.action!.run(); setToasts(toasts.filter((x) => x.id !== t.id)) }}>{t.action.label}</button>}
-          {t.sticky && <button onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}>Later</button>}
+          {t.sticky && <button onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}>{t.dismiss ?? 'Later'}</button>}
         </div>
       ))}
     </div>
@@ -100,10 +100,10 @@ export function Ring({ value, size = 44, width = 5, children }: { value: number;
   )
 }
 
-export function Stepper({ label, onPrev, onNext, prev, next }: { label: ReactNode; onPrev: () => void; onNext: () => void; prev: string; next: string }) {
+export function Stepper({ label, onPrev, onNext, prev, next, last }: { label: ReactNode; onPrev: () => void; onNext: () => void; prev: string; next: string; last?: boolean }) {
   return (
     <div className="stepper">
-      <IconButton icon="left" label={prev} onClick={onPrev} /><strong aria-live="polite">{label}</strong><IconButton icon="right" label={next} onClick={onNext} />
+      <IconButton icon="left" label={prev} onClick={onPrev} /><strong aria-live="polite">{label}</strong><IconButton icon="right" label={next} disabled={last} onClick={onNext} />
     </div>
   )
 }

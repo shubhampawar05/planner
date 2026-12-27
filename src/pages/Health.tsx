@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { GLASSES_PER_DAY, MEALS, WORKOUT_MINUTES, WORKOUTS } from '../config'
 import { repo } from '../db/repo'
 import { Blocks } from '../components/Blocks'
-import { useData, useNow } from '../components/data'
+import { useData, useNow, useWhen } from '../components/data'
 import { WaterGlass } from '../components/daily'
 import { PageHead } from '../components/PageHead'
-import { AddRow, Dialog, DraftInput, EditableText, Empty, Field, IconButton, removeWithUndo, Ring, save, Tick } from '../components/ui'
-import { fmt, weekOf } from '../lib/dates'
+import { AddRow, Dialog, DraftInput, EditableText, Empty, Field, IconButton, removeWithUndo, Ring, save, Stepper, Tick } from '../components/ui'
+import { addDays, fmt, shortDate, weekOf } from '../lib/dates'
 import { play } from '../lib/sound'
 
 const MIN = 4
@@ -100,18 +100,19 @@ function Steps({ date, goal }: { date: string; goal: number }) {
 
 function Workouts({ week, date, goal }: { week: string[]; date: string; goal: number }) {
   const d = useData()
+  const { today } = useNow()
   const [type, setType] = useState(WORKOUTS[0])
   const [minutes, setMinutes] = useState(30)
   const mine = d.workouts.filter((w) => week.includes(w.date)).sort((a, b) => a.date.localeCompare(b.date))
   return (
     <div className="workouts">
-      <Ring value={mine.length / goal} size={104} width={11}><span><b className="big-number">{mine.length}</b><small>this week</small></span></Ring>
+      <Ring value={mine.length / goal} size={104} width={11}><span><b className="big-number">{mine.length}</b><small>{week.includes(today) ? 'this week' : 'that week'}</small></span></Ring>
       <div className="stack">
         <div className="chips" role="group" aria-label="Workout">{WORKOUTS.map((w) => <button key={w} type="button" aria-pressed={w === type} onClick={() => setType(w)}>{w}</button>)}</div>
         <div className="chips" role="group" aria-label="Length">{WORKOUT_MINUTES.map((m) => <button key={m} type="button" aria-pressed={m === minutes} onClick={() => setMinutes(m)}>{m} min</button>)}
           <button type="button" className="btn primary" onClick={() => { play(mine.length + 1 === goal ? 'cheer' : 'tick'); save(repo.put('workouts', { date, type, minutes })) }}>Log workout</button></div>
       </div>
-      {mine.length ? <ul className="logged">{mine.map((w) => <li key={w.id}>{fmt(w.date, { weekday: 'short' })} · {w.type} {w.minutes}m<IconButton icon="x" label={`Delete ${w.type}, ${fmt(w.date, { weekday: 'long' })}`} onClick={() => removeWithUndo(repo.remove({ table: 'workouts', ids: [w.id] }), 'Workout')} /></li>)}</ul> : <p className="muted">No workouts logged this week.</p>}
+      {mine.length ? <ul className="logged">{mine.map((w) => <li key={w.id}>{fmt(w.date, { weekday: 'short' })} · {w.type} {w.minutes}m<IconButton icon="x" label={`Delete ${w.type}, ${fmt(w.date, { weekday: 'long' })}`} onClick={() => removeWithUndo(repo.remove({ table: 'workouts', ids: [w.id] }), 'Workout')} /></li>)}</ul> : <p className="muted">No workouts logged in this week.</p>}
     </div>
   )
 }
@@ -145,6 +146,7 @@ function Food({ date }: { date: string }) {
 
 function GoalDialog({ date, onClose }: { date: string; onClose: () => void }) {
   const d = useData()
+  const { today } = useNow()
   const [f, setF] = useState({ sleep: String(d.get('goalSleep')), steps: String(d.get('goalSteps')), workouts: String(d.get('goalWorkouts')), today: String(d.day(date, 'steps') ?? 0) })
   const n = { sleep: Number(f.sleep), steps: Math.round(Number(f.steps)), workouts: Math.round(Number(f.workouts)), today: Math.round(Number(f.today)) }
   const ok = n.sleep >= MIN && n.sleep <= MAX && n.steps >= 100 && n.steps <= 100_000 && n.workouts >= 1 && n.workouts <= 21 && n.today >= 0 && n.today <= 100_000
@@ -160,7 +162,7 @@ function GoalDialog({ date, onClose }: { date: string; onClose: () => void }) {
         <Field label="Hours of sleep a night" hint={`${MIN} to ${MAX}`}>{input('sleep')}</Field>
         <Field label="Steps a day" hint="100 to 100,000">{input('steps')}</Field>
         <Field label="Workouts a week" hint="1 to 21">{input('workouts')}</Field>
-        <Field label="Steps walked today" hint="For an exact number">{input('today')}</Field>
+        <Field label={`Steps walked ${date === today ? 'today' : `on ${shortDate(date)}`}`} hint="For an exact number">{input('today')}</Field>
         {!ok && <p className="field-error" role="alert">One of these is outside its range.</p>}
         <button className="btn primary" disabled={!ok}>Save</button>
       </form>
@@ -172,22 +174,30 @@ export function Health() {
   const d = useData()
   const { today } = useNow()
   const [goals, setGoals] = useState(false)
-  const week = weekOf(today, d.get('weekStart'))
+  const when = useWhen()
+  const [day, setDay] = useState(when.length === 10 ? when : '') // Empty means today, so midnight still works.
+  const date = day && day < today ? day : today
+  const past = date < today
+  const week = weekOf(date, d.get('weekStart'))
   const target = d.get('goalWorkouts')
   const done = d.workouts.filter((w) => week.includes(w.date)).length
   return (
     <>
       <PageHead title="Health" stat={`${done}/${target} workouts`} />
+      <div className="row day-bar">
+        <div className="pill"><Stepper label={past ? fmt(date, { weekday: 'short', day: 'numeric', month: 'long' }) : 'Today'} prev="Previous day" next="Next day" last={!past} onPrev={() => setDay(addDays(date, -1))} onNext={() => setDay(addDays(date, 1))} /></div>
+        {past && <button type="button" className="btn" onClick={() => setDay('')}>Back to today</button>}
+      </div>
       <Blocks page="health" blocks={[
-        { id: 'water', title: 'Water', size: 's', hint: 'tap the glass', body: <WaterGlass date={today} /> },
-        { id: 'sleep', title: 'Sleep', size: 's', hint: 'drag the dial', body: <SleepDial date={today} goal={d.get('goalSleep')} /> },
-        { id: 'week', title: 'This week', size: 's', hint: 'sleep and water', body: <WeekChart week={week} /> },
-        { id: 'steps', title: 'Steps', size: 's', hint: 'tap the shoes', body: <Steps date={today} goal={d.get('goalSteps')} /> },
-        { id: 'workouts', title: 'Workouts', size: 'l', hint: `goal ${target} a week`, body: <Workouts week={week} date={today} goal={target} /> },
-        { id: 'food', title: 'Meals and groceries', size: 'full', hint: 'today', body: <Food date={today} /> },
+        { id: 'water', title: 'Water', size: 's', hint: 'tap the glass', body: <WaterGlass date={date} /> },
+        { id: 'sleep', title: 'Sleep', size: 's', hint: 'drag the dial', body: <SleepDial key={date} date={date} goal={d.get('goalSleep')} /> },
+        { id: 'week', title: week.includes(today) ? 'This week' : `Week of ${shortDate(week[0])}`, size: 's', hint: 'sleep and water', body: <WeekChart week={week} /> },
+        { id: 'steps', title: 'Steps', size: 's', hint: 'tap the shoes', body: <Steps date={date} goal={d.get('goalSteps')} /> },
+        { id: 'workouts', title: 'Workouts', size: 'l', hint: `goal ${target} a week`, body: <Workouts week={week} date={date} goal={target} /> },
+        { id: 'food', title: 'Meals and groceries', size: 'full', hint: past ? shortDate(date) : 'today', body: <Food date={date} /> },
       ]} />
       <div className="row page-actions"><button type="button" className="btn" onClick={() => setGoals(true)}>Change health goals</button></div>
-      {goals && <GoalDialog date={today} onClose={() => setGoals(false)} />}
+      {goals && <GoalDialog date={date} onClose={() => setGoals(false)} />}
     </>
   )
 }
