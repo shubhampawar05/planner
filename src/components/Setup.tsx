@@ -8,7 +8,8 @@ import { phaseAt } from '../lib/dates'
 import { play } from '../lib/sound'
 import { Scene } from '../scene/Scene'
 import { applyTheme } from './theme'
-import { useNow } from './data'
+import { useData, useNow } from './data'
+import { Icon } from './Icon'
 import { JoinForm } from './SyncPanel'
 import { Dialog, Field, save, toast } from './ui'
 
@@ -22,13 +23,15 @@ export const emojiFor = (name: string) => EMOJI_HINTS.find(([r]) => r.test(name)
 
 const ORDINALS = ['First', 'Second', 'Third', 'Fourth']
 
-export function Setup() {
-  const [step, setStep] = useState(0)
-  const [name, setName] = useState('')
+/** `more` carries on from the second question, for someone who started with only a vision board. */
+export function Setup({ more = false }: { more?: boolean }) {
+  const d = useData()
+  const [step, setStep] = useState(more ? 1 : 0)
+  const [name, setName] = useState(d.get('name'))
   const [word, setWord] = useState('')
   const [goals, setGoals] = useState(['', '', ''])
   const [habits, setHabits] = useState(['', '', '', ''])
-  const [colors, setColors] = useState([THEMES[0].c1, THEMES[0].c2])
+  const [colors, setColors] = useState([d.get('c1'), d.get('c2')])
   const [existing, setExisting] = useState(false)
   const [busy, setBusy] = useState(false)
   const { hour, today } = useNow()
@@ -64,10 +67,24 @@ export function Setup() {
     const changes: { table: TableName; rec: { id: string } }[] = []
     goals.map((g) => g.trim()).filter(Boolean).forEach((title, order) => changes.push({ table: 'goals', rec: { id: newId(), title, note: '', current: 0, target: 100, step: 5, unit: '%', order } as never }))
     habits.map((h) => h.trim()).filter(Boolean).forEach((h, order) => changes.push({ table: 'habits', rec: { id: newId(), name: h, emoji: emojiFor(h), color: HABIT_COLORS[order], order, created: today } as never }))
-    const settings = { c1: colors[0], c2: colors[1], theme: 'mine', currency: guessCurrency(navigator.language), word: word.trim(), name: name.trim() }
+    const settings = { c1: colors[0], c2: colors[1], theme: 'mine', currency: guessCurrency(navigator.language), word: word.trim(), name: name.trim(), boardOnly: false }
     for (const [id, value] of Object.entries(settings)) changes.push({ table: 'settings', rec: { id, value } as never })
     try {
       await repo.write(changes)
+      if (more) location.hash = '#/today'
+      play('cheer')
+    } catch (e) {
+      setBusy(false)
+      save(Promise.reject(e))
+    }
+  }
+
+  async function boardOnly() {
+    setBusy(true)
+    const settings = { name: name.trim(), currency: guessCurrency(navigator.language), boardOnly: true }
+    try {
+      await repo.write(Object.entries(settings).map(([id, value]) => ({ table: 'settings', rec: { id, value } as never })))
+      location.hash = '#/vision'
       play('cheer')
     } catch (e) {
       setBusy(false)
@@ -85,9 +102,10 @@ export function Setup() {
           <p className="muted">{s.help}</p>
           {s.body}
           <div className="row between">
-            {step > 0 ? <button type="button" className="btn" onClick={() => setStep(step - 1)}>Back</button> : <button type="button" className="btn link" onClick={() => setExisting(true)}>I already have a planner</button>}
+            {more && step === 1 ? <a className="btn" href="#/vision">Back to my board</a> : step > 0 ? <button type="button" className="btn" onClick={() => setStep(step - 1)}>Back</button> : <button type="button" className="btn link" onClick={() => setExisting(true)}>I already have a planner</button>}
             <button className="btn primary" disabled={!s.ok || busy}>{step < steps.length - 1 ? 'Next' : 'Open my planner'}</button>
           </div>
+          {step === 0 && <button type="button" className="btn board-start" disabled={!s.ok || busy} onClick={() => void boardOnly()}><Icon name="vision" />Just make a vision board</button>}
         </form>
       </main>
       {existing && (

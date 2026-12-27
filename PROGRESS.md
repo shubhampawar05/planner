@@ -42,6 +42,10 @@
 - Amounts stay on one line on phones, and month titles fit the month shown.
 - Before 1 January, Year in dots says when the dots start.
 - Tapping on a phone no longer flashes a blue box over the button or card.
+- The vision board downloads as a PDF to print (A4, or an A3 poster) with the year, title and name, or as a picture: a phone wallpaper, a square post or the board only. Phones can also share it.
+- "Make a collage" mixes the photos and notes into an overlapping collage that covers the board. Each tap gives a new mix, with Undo.
+- The vision board has stickers (16 drawn ones in any of 8 colours, 24 emoji) and words, ready-made or your own, in three styles. New ones go where there is room, and a collage puts them in gaps and on edges.
+- Setup offers "Just make a vision board", which needs only a name. The rest of the planner can be set up later from the board.
 
 ## Pending
 

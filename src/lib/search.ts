@@ -29,7 +29,7 @@ export function search(d: Source, query: string): Hit[] {
   for (const x of d.goals) add(x.id, 'Goal', [x.title, x.note], '', { hash: '#/goals' })
   for (const x of d.habits) add(x.id, 'Habit', [x.name], '', { hash: '#/today' })
   for (const x of d.repeats) add(x.id, 'Repeating to-do', [x.text], '', { hash: '#/today' })
-  for (const x of d.board) if (x.kind === 'note') add(x.id, 'Vision note', [x.text], '', { hash: '#/vision' })
+  for (const x of d.board) if (x.kind === 'note' || x.kind === 'word') add(x.id, 'Vision note', [x.text], '', { hash: '#/vision' })
   for (const x of d.groceries) add(x.id, 'Grocery', [x.text], '', { hash: '#/health' })
   for (const x of d.plans) add(x.id, 'Plan', [x.title, x.note], x.date, { plan: x })
   for (const x of d.content) add(x.id, 'Content', [x.title, x.platform, x.notes], x.date, { post: x })

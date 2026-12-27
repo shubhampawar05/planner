@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { drag, go, picture, setUp, settle } from './helpers'
+import { open, drag, go, picture, setUp, settle } from './helpers'
 
 test('health: sleep dial, steps, workouts, goals, meals, groceries', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }) // Positions are measured, so nothing may be mid-animation.
@@ -141,8 +141,69 @@ test('vision board: upload, drag, resize, notes, delete, bad files', async ({ pa
   await page.getByRole('textbox', { name: 'Note' }).fill('Be braver')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('.pin.note')).toContainText('Be braver')
+  const place = () => page.locator('.pin').evaluateAll((els) => els.map((el) => el.getAttribute('style')))
+  const mine = await place()
+  await page.getByRole('button', { name: 'Make a collage' }).click()
+  await expect.poll(place).not.toEqual(mine)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(place).toEqual(mine)
   await page.locator('.pin.note .pin-body').press('Delete')
   await expect(page.locator('.pin')).toHaveCount(1)
+})
+
+test('vision board: stickers and words', async ({ page }) => {
+  await setUp(page)
+  await go(page, 'vision')
+  await page.getByRole('button', { name: 'Stickers' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Heart' }).click()
+  await dialog.getByRole('button', { name: 'Words' }).click()
+  await dialog.getByLabel('Your own words').fill('Run far')
+  await dialog.getByRole('button', { name: 'Add' }).click()
+  await expect(dialog.getByRole('status')).toHaveText('2 added to your board')
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  await page.locator('.pin.word .pin-body').click()
+  await page.getByRole('button', { name: 'Edit words' }).click()
+  await page.getByLabel('Words').fill('Run further')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.locator('.pin.word')).toContainText('Run further')
+  await page.locator('.pin.sticker .pin-body').press('Delete')
+  await expect(page.locator('.pin')).toHaveCount(1)
+})
+
+test('vision board: PDF and picture downloads', async ({ page }) => {
+  await setUp(page)
+  await go(page, 'vision')
+  await expect(page.getByRole('button', { name: 'Download' })).toBeDisabled()
+  await page.getByLabel('Photos').setInputFiles([await picture(page)])
+  await page.getByRole('button', { name: 'Download' }).click()
+  const dialog = page.getByRole('dialog')
+  const get = async () => {
+    await expect(dialog.getByRole('button', { name: 'Download' })).toBeEnabled()
+    const [file] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download' }).click()])
+    return file.suggestedFilename()
+  }
+  expect(await get()).toBe('Vision Board 2027 - Gabs.pdf')
+  await dialog.getByRole('button', { name: 'Wallpaper' }).click()
+  expect(await get()).toBe('Vision Board 2027 - Gabs wallpaper.jpg')
+})
+
+test('board only: start with a name, then finish setup later', async ({ page }) => {
+  await open(page)
+  await page.getByLabel('Your name').fill('Gabs')
+  await page.getByRole('button', { name: 'Just make a vision board' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vision board')
+  await expect(page.locator('.side, .tabs')).toHaveCount(0)
+  await page.getByRole('link', { name: 'Set up the planner' }).click()
+  await page.getByLabel('Your word').fill('Bloom')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByLabel('First goal').fill('Run a race')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByLabel('First habit').fill('Walk')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Open my planner' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Gabs')
+  await expect(page.locator('.side')).toHaveCount(1)
 })
 
 test('monthly reset: summary, answers, and focus carried to next month', async ({ page }) => {

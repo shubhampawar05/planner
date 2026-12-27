@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInYear, monthGrid, phaseAt, weekOf } from '../../src/lib/dates'
 import { dayScore, goalNow, goalPercent, goalsReached, habitsKept, habitStreak, isDue, level, reachesSummit, streak, totalProgress, weekStreak } from '../../src/lib/stats'
+import { artOf, EMOJI, STICKERS, stickerRatio } from '../../src/lib/stickers'
+import { collage, dropIn, look } from '../../src/lib/collage'
+import { fileName, layout, PAPERS, pictures, wrap } from '../../src/lib/board'
+import { imagePdf } from '../../src/lib/pdf'
 import { parseAmount } from '../../src/lib/money'
 import { contrast, readable, THEMES } from '../../src/lib/color'
 import { plansDue } from '../../src/lib/reminders'
@@ -173,5 +177,125 @@ describe('money', () => {
 describe('colour', () => {
   it('makes any favourite colour readable on white', () => {
     for (const c of ['#ffffff', '#ffff00', '#000000', ...THEMES.flatMap((t) => [t.c1, t.c2])]) expect(contrast(readable(c), '#ffffff')).toBeGreaterThan(4.5)
+  })
+})
+
+describe('vision board collage', () => {
+  /** Repeatable random numbers. */
+  const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+  const ratios = [1, 0.66, 1.5, 0.7, 1.78, 0.56, 0.75, 1.33]
+  const make = (n: number) => Array.from({ length: n }, (_, i) => ({ id: String(i), kind: i % 8 === 3 ? 'note' as const : 'photo' as const, ratio: ratios[i % 8] }))
+  const boxesOf = (items: ReturnType<typeof make>, spots: ReturnType<typeof collage>) => items.map((it) => ({ ...it, ...spots.get(it.id)! }))
+  it('measures what is covered and what is hidden', () => {
+    const items = [{ id: 'a', kind: 'photo' as const, ratio: 0.8 }, { id: 'b', kind: 'photo' as const, ratio: 0.8 }]
+    const seen = look(items, new Map([['a', { x: 0, y: 0, w: 1, rot: 0, z: 1 }], ['b', { x: 0, y: 0, w: 0.5, rot: 0, z: 2 }]]))
+    expect(seen.covered).toBe(1)
+    expect(seen.leastSeen).toBeCloseTo(0.75)
+  })
+  it('covers the board while every item stays recognisable', () => {
+    for (const n of [5, 8, 12, 24, 40]) for (const seed of [1, 22, 333, 4444, 55555]) {
+      const spots = collage(make(n), seeded(seed))
+      const { covered, leastSeen } = look(make(n), spots, 0.01)
+      const boxes = boxesOf(make(n), spots)
+      expect(covered, `${n} items`).toBeGreaterThan(0.84)
+      expect(leastSeen, `${n} items`).toBeGreaterThan(0.5)
+      const areas = boxes.filter((b) => b.kind === 'photo').map((b) => b.w * b.w * b.ratio)
+      if (n > 5) expect(Math.max(...areas) / Math.min(...areas), `${n} items`).toBeGreaterThan(1.8)
+    }
+  })
+  it('keeps everything on the board, with notes on top', () => {
+    for (const n of [1, 2, 3, 4, 9, 30]) {
+      const boxes = boxesOf(make(n), collage(make(n), seeded(7)))
+      for (const b of boxes) {
+        expect(Math.min(b.x, b.y), `${n} items`).toBeGreaterThanOrEqual(0)
+        expect(b.x + b.w, `${n} items`).toBeLessThanOrEqual(1)
+        expect(b.y + b.w * b.ratio, `${n} items`).toBeLessThanOrEqual(0.8)
+      }
+      for (const b of boxes) if (b.kind === 'note') expect(b.w, 'notes stay readable').toBeGreaterThan(n > 24 ? 0.2 : 0.23)
+      const z = (kind: string) => boxes.filter((b) => b.kind === kind).map((b) => b.z)
+      expect(Math.min(...z('note'), Infinity)).toBeGreaterThan(Math.max(...z('photo')))
+    }
+  })
+  it('does not bury one of just a few photos', () => {
+    for (const n of [2, 3, 4]) for (const seed of [1, 22, 333, 4444]) expect(look(make(n), collage(make(n), seeded(seed))).leastSeen, `${n} items`).toBeGreaterThan(0.6)
+  })
+  it('puts stickers and words on top, on the board and clear of notes', () => {
+    const small = [...Object.keys(STICKERS).map((id) => ({ id, kind: 'sticker' as const, ratio: stickerRatio(id) })), { id: 'w1', kind: 'word' as const, ratio: 0.3 }, { id: 'w2', kind: 'word' as const, ratio: 0.12 }]
+    for (const n of [0, 1, 12]) {
+      const base = make(n)
+      const spots = collage([...small, ...base], seeded(5))
+      expect(spots.size).toBe(n + small.length)
+      const under = Math.max(0, ...base.map((it) => spots.get(it.id)!.z))
+      const notes = base.filter((it) => it.kind === 'note').map((it) => ({ ...it, ...spots.get(it.id)! }))
+      for (const it of small) {
+        const s = spots.get(it.id)!
+        expect(s.z).toBeGreaterThan(under)
+        expect(Math.min(s.x, s.y)).toBeGreaterThan(0)
+        expect(s.x + s.w).toBeLessThan(1)
+        expect(s.y + s.w * it.ratio).toBeLessThan(0.8)
+        const middle = { x: s.x + s.w / 2, y: s.y + (s.w * it.ratio) / 2 }
+        for (const b of notes) expect(middle.x > b.x && middle.x < b.x + b.w && middle.y > b.y && middle.y < b.y + b.w * b.ratio, it.id).toBe(false)
+      }
+    }
+  })
+  it('adds a new sticker where there is room', () => {
+    const half = [{ id: 'n', kind: 'note' as const, ratio: 1.6, x: 0, y: 0, w: 0.5 }]
+    for (const seed of [1, 22, 333]) expect(dropIn({ kind: 'sticker', ratio: 1 }, half, seeded(seed)).x).toBeGreaterThan(0.45)
+  })
+  it('has artwork for every sticker, emoji and word style', () => {
+    const piece = { color: '#ee8f7c', ratio: 1 }
+    for (const text of [...Object.keys(STICKERS), ...EMOJI]) {
+      const { parts } = artOf({ ...piece, kind: 'sticker', text })
+      expect(parts.length, text).toBeGreaterThan(0)
+      expect(JSON.stringify(parts), text).not.toMatch(/NaN|undefined/)
+    }
+    for (const style of ['bold', 'label', 'marker', 'from a newer version']) expect(artOf({ ...piece, kind: 'word', text: 'Travel', style }).parts.length).toBeGreaterThan(1)
+  })
+  it('gives a new mix each time, and copes with an empty board', () => {
+    expect(collage(make(8), seeded(1))).not.toEqual(collage(make(8), seeded(2)))
+    expect(collage([]).size).toBe(0)
+  })
+})
+
+describe('vision board downloads', () => {
+  const phone = { w: 1170, h: 2532 }
+  it('keeps the board and title on the page, apart from each other, at every size', () => {
+    for (const f of [...PAPERS, ...pictures(phone), ...pictures({ w: 2880, h: 1800 }), ...pictures({ w: 750, h: 1334 })]) {
+      const { board: b, head } = layout(f)
+      expect(b.h / b.w, f.id).toBeCloseTo(0.8)
+      expect(f.w * f.h, f.id).toBeLessThan(16_777_216)
+      for (const p of head ? [b, head] : [b]) {
+        expect(Math.min(p.x, p.y, p.w, p.h), f.id).toBeGreaterThanOrEqual(0)
+        expect(p.x + p.w, f.id).toBeLessThanOrEqual(f.w)
+        expect(p.y + p.h, f.id).toBeLessThanOrEqual(f.h)
+      }
+      if (head) expect(head.x + head.w <= b.x || head.y + head.h <= b.y, f.id).toBe(true)
+    }
+  })
+  it('sizes the wallpaper for an upright phone only', () => {
+    const size = (s: { w: number; h: number }) => { const f = pictures(s).find((x) => x.id === 'wallpaper')!; return [f.w, f.h] }
+    expect(size(phone)).toEqual([1170, 2532])
+    expect(size({ w: 2880, h: 1800 })).toEqual([1290, 2796])
+  })
+  it('wraps notes at spaces, and inside words only when it must', () => {
+    const lines = (t: string) => wrap(t, 8, (s) => s.length)
+    expect(lines('Be brave\nevery  day')).toEqual(['Be brave', 'every', 'day'])
+    expect(lines('go extraordinary')).toEqual(['go', 'extraord', 'inary'])
+    expect(lines('')).toEqual([])
+  })
+  it('names files safely', () => {
+    expect(fileName('Gabs', PAPERS[0])).toBe('Vision Board 2027 - Gabs.pdf')
+    expect(fileName('A/B: आशा', pictures(phone)[1])).toBe('Vision Board 2027 - AB आशा post.jpg')
+  })
+  it('writes a PDF whose index points at each object', () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9])
+    const text = Buffer.from(imagePdf(jpeg, { w: 30, h: 20 }, { w: 297, h: 210 }, 'आशा')).toString('latin1')
+    expect(text).toContain('/MediaBox [0 0 841.89 595.28]')
+    expect(text).toContain('<FEFF0906')
+    const table = Number(text.match(/startxref\n(\d+)/)![1])
+    expect(text.slice(table, table + 4)).toBe('xref')
+    const starts = [...text.slice(table).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]))
+    expect(starts).toHaveLength(6)
+    starts.forEach((at, i) => expect(text.slice(at).startsWith(`${i + 1} 0 obj`)).toBe(true))
   })
 })

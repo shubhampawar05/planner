@@ -161,7 +161,36 @@ b.in { color: #1c6b4c; }
 .pin.moving .pin-body { cursor: grabbing; filter: drop-shadow(0 18px 18px rgb(40 44 110 / 0.35)); }
 .pin.selected .pin-body { box-shadow: 0 0 0 3px var(--accent); }
 .pin-tools { position: absolute; bottom: 8px; left: 50%; translate: -50%; display: flex; padding: 2px; border-radius: 99px; background: #fff; box-shadow: var(--shadow); }
+/* Stickers are too small to hold their own tools, so those sit at the board's edge, away from the sticker. */
+.pin-tools.apart { z-index: 100000; bottom: 10px; }
+.pin-tools.apart.high { bottom: auto; top: 10px; }
+.pin.sticker .pin-size, .pin.word .pin-size { right: -24px; bottom: -24px; }
+.art { display: block; width: 100%; height: 100%; overflow: visible; user-select: none; filter: drop-shadow(0 2px 2.5px rgb(40 44 110 / 0.35)); }
+.sticker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+.sticker-grid button { display: grid; place-items: center; aspect-ratio: 1; padding: 8px; border-radius: 14px; background: rgb(60 66 130 / 0.08); }
+.word-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.word-grid button { height: 48px; padding: 5px 8px; border-radius: 14px; background: rgb(60 66 130 / 0.08); }
+.word-grid .art { width: auto; }
+.sticker-grid button:hover, .word-grid button:hover { background: rgb(60 66 130 / 0.16); }
+.dialog .sticker-foot { position: sticky; bottom: 0; margin: 14px -24px -24px; padding: 12px 24px 16px; border-top: 1px solid rgb(60 66 130 / 0.12); background: #fcfbff; }
 .pin-size { position: absolute; right: -8px; bottom: -8px; width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: 4px solid #fff; cursor: nwse-resize; touch-action: none; }
+
+/* One height for every shape, so the box never jumps. */
+.board-preview { display: flex; align-items: center; justify-content: center; height: min(38dvh, 300px); padding: 14px; border-radius: 18px; background: rgb(60 66 130 / 0.08); }
+.board-preview img { display: block; max-width: 100%; max-height: 100%; border-radius: 6px; box-shadow: var(--shadow); transition: opacity 0.2s; }
+.board-preview[aria-busy='true'] img { opacity: 0.45; }
+.board-formats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.board-formats button { display: grid; justify-items: center; padding: 8px 2px; border-radius: 16px; font-size: 13px; line-height: 1.35; background: rgb(255 255 255 / 0.6); border: 2px solid rgb(60 66 130 / 0.12); }
+.board-formats [aria-pressed='true'] { background: #fff; border-color: var(--accent); }
+.board-formats .shape { display: grid; place-items: center; height: 36px; }
+.board-formats i { display: block; border: 2px solid currentColor; border-radius: 4px; }
+.board-formats small { font-size: 12px; }
+.board-hint { min-height: 3em; }
+.more-planner { margin-top: var(--gap); }
+.more-planner p { flex: 1 1 240px; }
+.board-only main#main { max-width: 1180px; margin: 0 auto; padding: 0 28px 60px; }
+@media (max-width: 480px) { .board-formats { grid-template-columns: repeat(6, 1fr); } .board-formats button { grid-column: span 2; } .board-formats button:nth-child(-n + 2) { grid-column: span 3; } .board-preview { height: min(32dvh, 260px); padding: 10px; } }
+@media (max-width: 820px) { .board-only main#main { padding: 0 14px 40px; } }
 
 /* Reset */
 blockquote { margin-bottom: 16px; padding: 14px 18px; border-radius: 18px; background: rgb(255 255 255 / 0.55); font: italic 500 18px/1.4 var(--serif); white-space: pre-wrap; }
@@ -194,6 +223,7 @@ blockquote small { display: block; font: 600 13px var(--sans); }
 .setup form { display: grid; gap: 14px; animation: rise 0.45s; }
 .setup form > .row { margin-top: 8px; }
 .setup h1 { font-size: 33px; }
+.board-start { justify-self: stretch; }
 .setup-count { font-weight: 600; color: var(--muted); margin-bottom: 8px; }
 .setup-count b { font: 800 27px/1 var(--dots); color: var(--ink); }
 
