@@ -3,7 +3,8 @@ import { play } from '../lib/sound'
 import { Icon, type IconName } from './Icon'
 
 /* ---------- Toasts ---------- */
-interface Toast { id: number; text: string; error?: boolean; action?: { label: string; run: () => void } }
+/** A sticky toast stays until it is answered. */
+interface Toast { id: number; text: string; error?: boolean; sticky?: boolean; action?: { label: string; run: () => void } }
 let toasts: Toast[] = []
 let nextToast = 1
 const toastSubs = new Set<() => void>()
@@ -11,8 +12,9 @@ const setToasts = (t: Toast[]) => { toasts = t; toastSubs.forEach((f) => f()) }
 
 export function toast(text: string, opts: Omit<Toast, 'id' | 'text'> = {}) {
   const id = nextToast++
-  setToasts([...toasts.slice(-2), { id, text, ...opts }])
-  setTimeout(() => setToasts(toasts.filter((t) => t.id !== id)), opts.action || opts.error ? 7000 : 3500)
+  const passing = toasts.filter((t) => !t.sticky).slice(-2)
+  setToasts([...toasts.filter((t) => t.sticky || passing.includes(t)), { id, text, ...opts }])
+  if (!opts.sticky) setTimeout(() => setToasts(toasts.filter((t) => t.id !== id)), opts.action || opts.error ? 7000 : 3500)
 }
 
 /** Runs a save and reports a failure instead of losing it silently. */
@@ -37,6 +39,7 @@ export function Toasts() {
         <div key={t.id} className={`toast ${t.error ? 'error' : ''}`}>
           <span>{t.text}</span>
           {t.action && <button onClick={() => { t.action!.run(); setToasts(toasts.filter((x) => x.id !== t.id)) }}>{t.action.label}</button>}
+          {t.sticky && <button onClick={() => setToasts(toasts.filter((x) => x.id !== t.id))}>Later</button>}
         </div>
       ))}
     </div>

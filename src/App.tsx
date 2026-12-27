@@ -90,7 +90,12 @@ function Root() {
     return () => query.removeEventListener('change', apply)
   }, [motion])
   useEffect(() => startSync(), [])
-  return d.get('name') ? <Shell /> : <Setup />
+  // Asks the browser not to clear the planner when space runs low, however the planner got here.
+  const exists = !!d.get('name')
+  useEffect(() => {
+    if (exists) void navigator.storage?.persisted?.().then((kept) => kept || navigator.storage.persist()).catch(console.error)
+  }, [exists])
+  return exists ? <Shell /> : <Setup />
 }
 
 export function App() {

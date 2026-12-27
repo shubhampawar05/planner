@@ -77,6 +77,7 @@ for (const [phase, time] of [['morning', '2027-01-13T09:20:00'], ['night', '2027
 test('keyboard: skip link, tick, dialog focus', async ({ page }) => {
   await setUp(page)
   await page.reload()
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible() // Tab does nothing until the planner has loaded.
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Enter')

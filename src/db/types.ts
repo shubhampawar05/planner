@@ -5,7 +5,8 @@ export interface Rec {
 }
 export interface Setting extends Rec { value: unknown }
 export interface Goal extends Rec { title: string; note: string; current: number; target: number; step: number; unit: string; order: number }
-export interface Habit extends Rec { name: string; emoji: string; color: string; order: number }
+/** `created` is missing on habits made before it was recorded. `archived` is the day a habit was put away; its ticks stay. */
+export interface Habit extends Rec { name: string; emoji: string; color: string; order: number; created?: string; archived?: string }
 export interface Tick extends Rec { habitId: string; date: string }
 export interface Todo extends Rec { text: string; date: string; done: boolean; order: number }
 export type DayKind = 'mood' | 'journal' | 'water' | 'sleep' | 'steps'

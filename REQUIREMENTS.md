@@ -86,6 +86,8 @@ Task numbers refer to `IMPLEMENTATION_PLAN.md`. Verified status lives in `COVERA
 - **Unfinished to-dos** stay listed under "From earlier days" until moved, ticked or deleted.
 - **Past days** can be corrected from Year in dots and Calendar.
 - **Untick / delete**: points are derived from records, so they go down again. Deletes offer Undo.
+- **Dropping a habit**: it is archived, which keeps its streak and points. Only an archived habit can be deleted, after a warning.
+- **Habits added or archived mid-month**: the monthly figure counts only the days they were in use.
 - **Same item edited on two devices**: the newest edit wins, per item. Mood, journal, water, sleep and steps are separate items.
 
 ## Out of scope

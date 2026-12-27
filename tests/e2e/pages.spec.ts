@@ -145,7 +145,7 @@ test('monthly reset: summary, answers, and focus carried to next month', async (
   await page.getByRole('checkbox', { name: /Morning walk/ }).click()
   await page.getByRole('button', { name: 'Okay' }).click()
   await go(page, 'reset')
-  await expect(page.locator('.totals')).toContainText('Habits kept2%')
+  await expect(page.locator('.totals')).toContainText('Habits kept25%') // 1 of 4 habits, all added today
   await page.getByRole('textbox', { name: 'What went well?' }).fill('Walking')
   await page.getByRole('textbox', { name: 'Focus for February' }).fill('Rest more')
   await settle(page)
@@ -211,25 +211,25 @@ test('blocks: drag, resize, hide, restore, and stay put', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' }) // Positions are measured, so nothing may be mid-animation.
   await setUp(page)
   const titles = page.locator('.block h2')
-  await expect(titles).toHaveText(["Today's habits", 'To-do', 'Mood', 'Journal', 'Water'])
+  await expect(titles).toHaveText(["Today's habits", "Today's plans", 'To-do', 'Mood', 'Journal', 'Water'])
   const grip = page.getByRole('button', { name: 'Arrange Mood' })
   await grip.scrollIntoViewIfNeeded()
   const from = (await grip.boundingBox())!
   const todo = (await page.getByRole('region', { name: 'To-do' }).boundingBox())!
   await drag(page, { x: from.x + 30, y: from.y + 12 }, { x: todo.x + 60, y: todo.y + 40 })
-  await expect(titles).toHaveText(["Today's habits", 'Mood', 'To-do', 'Journal', 'Water'])
+  await expect(titles).toHaveText(["Today's habits", "Today's plans", 'Mood', 'To-do', 'Journal', 'Water'])
   await expect(page.locator('.block-menu')).toHaveCount(0)
   await grip.click()
   await page.getByRole('button', { name: 'Wider' }).click()
   await expect(page.getByRole('region', { name: 'Mood' })).toHaveClass(/size-l/)
   await page.getByRole('button', { name: 'Move later' }).click()
-  await expect(titles).toHaveText(["Today's habits", 'To-do', 'Mood', 'Journal', 'Water'])
+  await expect(titles).toHaveText(["Today's habits", "Today's plans", 'To-do', 'Mood', 'Journal', 'Water'])
   await page.getByRole('button', { name: 'Hide' }).click()
-  await expect(titles).toHaveCount(4)
-  await page.reload()
-  await expect(titles).toHaveText(["Today's habits", 'To-do', 'Journal', 'Water'])
-  await page.locator('.hidden-blocks').getByRole('button', { name: 'Mood' }).click()
   await expect(titles).toHaveCount(5)
+  await page.reload()
+  await expect(titles).toHaveText(["Today's habits", "Today's plans", 'To-do', 'Journal', 'Water'])
+  await page.locator('.hidden-blocks').getByRole('button', { name: 'Mood' }).click()
+  await expect(titles).toHaveCount(6)
 })
 
 test('backup: download, erase, restore during setup', async ({ page }) => {

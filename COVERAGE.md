@@ -8,7 +8,7 @@
 | A2, B1 | Side menu, 10 pages | Test: layout on 5 screen sizes, phone menu |
 | A3, B12 | Greeting, date, clock, word | Test: today |
 | A4, A23 | To-dos, confetti only when all are done | Test: today |
-| A5, A22, B14 | Habit cards, filter, streak, edit, reorder, delete; tick bounce | Test: habits. Bounce: in the code, not separately tested |
+| A5, A22, B14 | Habit cards, filter, streak, edit, reorder, archive, delete; tick bounce | Test: habits. Bounce: in the code, not separately tested |
 | A6, A7 | 5 moods, journal | Test: mood, journal and water |
 | A8, A9 | Goal cards, plus and minus, total | Test: goals |
 | A10, A11 | Month view; add, change, remove plans | Test: calendar, phone |
@@ -32,7 +32,7 @@
 | B16–B20 | Sleep dial, week chart, steps, workouts, meals, groceries | Test: health |
 | C1–C4 | Finances, Content, Monthly reset, Settings | Test: one per page |
 
-Also tested: accessibility rules (WCAG 2.1 A and AA, by axe) on every page in morning and night scenes, keyboard use, backup and restore, damaged backups, sync conflicts, and that the server never receives readable text.
+Also tested: today's plans on Today, asking the browser to keep the data after setup and restore, new versions waiting for **Update**, accessibility rules (WCAG 2.1 A and AA, by axe) on every page in morning and night scenes, keyboard use, backup and restore, damaged backups, sync conflicts, and that the server never receives readable text.
 
 ## Limitations
 

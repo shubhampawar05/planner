@@ -20,6 +20,14 @@
 - The heading overlapped the summit, and the habits panel hid the meadow, on laptops.
 - The vision board toolbar covered the note's text.
 
+## Improved after review
+
+- Today shows today's plans and dated content.
+- Habits are archived, not deleted, so history is kept.
+- Every device asks the browser to keep its data, not only the one that did the setup.
+- The monthly habit figure ignores days before a habit was added or after it was archived. Habits made before this change have no start date and count for the whole month.
+- A new version asks before it reloads the page.
+
 ## Pending
 
 - Try it on a real iPhone and Android phone, and in Safari and Firefox.

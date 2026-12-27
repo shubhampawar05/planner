@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInYear, monthGrid, phaseAt, weekOf } from '../../src/lib/dates'
-import { goalPercent, level, streak, totalProgress } from '../../src/lib/stats'
+import { goalPercent, habitsKept, level, streak, totalProgress } from '../../src/lib/stats'
 import { parseAmount } from '../../src/lib/money'
 import { contrast, readable, THEMES } from '../../src/lib/color'
-import type { Goal } from '../../src/db/types'
+import type { Goal, Habit, Tick } from '../../src/db/types'
 
 describe('dates', () => {
   it('covers every day of 2027 once', () => {
@@ -46,6 +46,20 @@ describe('stats', () => {
     expect(totalProgress([g(50, 100), g(1, 2), g(0, 5)])).toBe(33)
     expect(totalProgress([g(100, 100), g(999, 1000)])).toBe(99)
     expect(totalProgress([])).toBe(0)
+  })
+  it('counts a habit only while it was in use', () => {
+    const days = Array.from({ length: 10 }, (_, i) => `2027-01-${String(i + 1).padStart(2, '0')}`)
+    const habit = (id: string, more: Partial<Habit> = {}) => ({ id, ...more }) as Habit
+    const ticks = (id: string, on: string[]) => on.map((date) => ({ id: `${id}:${date}`, habitId: id, date }) as Tick)
+    const walk = ticks('walk', days)
+    expect(habitsKept([], [], days)).toBeNull()
+    expect(habitsKept([habit('walk')], walk.slice(0, 5), days)).toBe(50)
+    // Added on the last day: one missed day, not ten.
+    expect(habitsKept([habit('walk'), habit('read', { created: days[9] })], walk, days)).toBe(91)
+    // Archived on the 6th: the days after are not missed, the days before still count.
+    expect(habitsKept([habit('walk', { archived: days[5] })], walk.slice(0, 5), days)).toBe(100)
+    // A tick filled in for a day before the habit was added.
+    expect(habitsKept([habit('read', { created: days[9] })], ticks('read', [days[0]]), days)).toBe(50)
   })
   it('gives level 7 at the points shown in the PDF', () => {
     expect(level(0)).toBe(1)

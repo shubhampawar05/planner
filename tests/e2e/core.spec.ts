@@ -38,7 +38,7 @@ test('today: greeting, to-dos, confetti, undo', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: 'Book dentist' })).toBeChecked()
 })
 
-test('habits: tick, climb, filter, streak, edit, delete', async ({ page }) => {
+test('habits: tick, climb, filter, streak, edit, archive, delete', async ({ page }) => {
   await setUp(page)
   const climber = page.locator('.scene g:has(> .climber-body)')
   const start = await climber.getAttribute('transform')
@@ -61,11 +61,29 @@ test('habits: tick, climb, filter, streak, edit, delete', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Move Yoga up' }).click()
   await dialog.getByRole('button', { name: 'Change icon and colour of Yoga' }).click()
   await dialog.getByRole('button', { name: '🎨' }).click()
-  await dialog.getByRole('button', { name: 'Delete Morning walk' }).click()
+  await dialog.getByRole('button', { name: 'Archive Morning walk' }).click()
+  await expect(dialog.getByRole('button', { name: 'Restore Morning walk' })).toBeVisible()
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(page.locator('.habit strong')).toHaveText(['Drink water', 'Read 10 pages', 'Yoga', 'Write'])
   await expect(page.locator('.habit').nth(2)).toContainText('🎨')
+  await expect(page.locator('.hero-side')).toContainText('1 day streak')
+  await expect(page.locator('.hero-side')).toContainText('10 points')
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Restore Morning walk' }).click()
+  await expect(dialog.getByText('Archived', { exact: true })).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Archive Morning walk' }).click()
+  await dialog.getByRole('button', { name: 'Delete Morning walk' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Delete Morning walk?' })
+  await confirm.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.locator('.hero-side')).toContainText('10 points')
+  await dialog.getByRole('button', { name: 'Delete Morning walk' }).click()
+  await confirm.getByRole('button', { name: 'Delete habit and history' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
   await expect(page.locator('.hero-side')).toContainText('0 points')
+  await page.getByRole('button', { name: 'Undo' }).last().click()
+  await expect(page.locator('.hero-side')).toContainText('10 points')
 })
 
 test('mood, journal and water save, and midnight starts a new day', async ({ page }) => {
@@ -153,6 +171,24 @@ test('calendar: tap a day to add, tap a plan to change or remove', async ({ page
   await page.locator('.chip', { hasText: 'Late dinner' }).click()
   await page.getByRole('button', { name: 'Remove plan' }).click()
   await expect(page.locator('.chip')).toHaveCount(0)
+})
+
+test("today shows today's plans and opens them", async ({ page }) => {
+  await setUp(page)
+  const card = page.getByRole('region', { name: "Today's plans" })
+  await expect(card).toContainText('Nothing planned for today.')
+  for (const [day, title, time] of [['Wednesday 13', 'Lunch', '13:00'], ['Wednesday 13', 'Dentist', '09:30'], ['Thursday 14', 'Tomorrow', '']]) {
+    await go(page, 'calendar')
+    await page.getByRole('button', { name: new RegExp(`^${day} January`) }).click({ position: { x: 8, y: 8 } }) // Clear of the plans already there.
+    await page.getByLabel('Plan', { exact: true }).fill(title)
+    await page.getByLabel('Time (optional)').fill(time)
+    await page.getByRole('button', { name: 'Add plan' }).click()
+  }
+  await go(page, 'today')
+  await expect(card.locator('li')).toHaveText(['Dentist09:30', 'Lunch13:00'])
+  await card.getByRole('button', { name: /Dentist/ }).click()
+  await page.getByRole('button', { name: 'Remove plan' }).click()
+  await expect(card.locator('li')).toHaveText(['Lunch13:00'])
 })
 
 test('year: 365 dots, mood colours, past days editable, future days closed', async ({ page }) => {
