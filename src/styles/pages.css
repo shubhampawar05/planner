@@ -132,10 +132,11 @@
 .jar { width: 100%; }
 .coin-drop { animation: drop 0.6s backwards cubic-bezier(0.4, 1.4, 0.6, 1); }
 @keyframes drop { from { transform: translateY(-190px); opacity: 0; } }
-.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; }
-.totals > div { padding: 12px 14px; border-radius: 18px; background: rgb(255 255 255 / 0.5); }
+/* Boxes grow with their number and move to the next row, so an amount never breaks in the middle. */
+.totals { display: flex; flex-wrap: wrap; gap: 10px; }
+.totals > div { flex: 1 0 96px; min-width: max-content; max-width: 100%; padding: 12px 14px; border-radius: 18px; background: rgb(255 255 255 / 0.5); }
 .totals dt { font-size: 13px; color: var(--muted); font-weight: 600; }
-.totals dd { font: 800 23px/1.3 var(--dots); overflow-wrap: anywhere; }
+.totals dd { font: 800 23px/1.3 var(--dots); white-space: nowrap; }
 .cat-bars { display: grid; gap: 9px; margin-top: 18px; font-size: 14px; font-weight: 600; }
 .cat-bars li { display: grid; grid-template-columns: 82px 1fr auto; gap: 10px; align-items: center; }
 .cat-bars i { height: 12px; border-radius: 9px; background: rgb(60 66 130 / 0.1); }

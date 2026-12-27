@@ -32,7 +32,9 @@
 | B16–B20 | Sleep dial, week chart, steps, workouts, meals, groceries | Test: health |
 | C1–C4 | Finances, Content, Monthly reset, Settings | Test: one per page |
 
-Also tested: to-dos for later days and repeating ones, habits a few times a week or on chosen weekdays, correcting past health days, goals that count by themselves, search, reminders (with a stand-in for system notifications), the backup suggestion, habits on a phone's first screen, compressed files, today's plans on Today, asking the browser to keep the data after setup and restore, new versions waiting for **Update**, accessibility rules (WCAG 2.1 A and AA, by axe) on every page in morning and night scenes, keyboard use, backup and restore, damaged backups, sync conflicts, and that the server never receives readable text.
+Also tested: to-dos for later days and repeating ones, habits a few times a week or on chosen weekdays, correcting past health days, goals that count by themselves, search, reminders (with a stand-in for system notifications), the backup suggestion, habits on a phone's first screen, compressed files, today's plans on Today, asking the browser to keep the data after setup and restore, new versions waiting for **Update**, accessibility rules (WCAG 2.1 A and AA, by axe) on every page in morning and night scenes, keyboard use, the summit and self-counting goals being celebrated, Undo after clearing sleep or steps, changing a plan from its day, backup and restore, damaged backups, sync conflicts, and that the server never receives readable text.
+
+The checks for the last round (summit, self-counting goals, Undo for sleep and steps, plans from a day, month titles, the note before 1 January) are written but have not run in Chrome yet; those features were checked by hand.
 
 The same checks are set up to run on GitHub for every pull request (`.github/workflows/check.yml`).
 

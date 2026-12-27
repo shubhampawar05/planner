@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { GLASSES_PER_DAY, MOODS } from '../config'
 import { repo } from '../db/repo'
-import type { Todo } from '../db/types'
+import type { Plan, Todo } from '../db/types'
 import { play } from '../lib/sound'
-import { confetti } from '../lib/confetti'
+import { celebrate } from '../lib/confetti'
 import { longDate } from '../lib/dates'
+import { dayScore, goalsReached, reachesSummit } from '../lib/stats'
 import { todosOn } from '../lib/todos'
+import { AgendaList, PlanForm } from '../pages/Calendar'
 import { useData, useNow } from './data'
 import { Dialog, DraftArea, EditableText, Empty, IconButton, removeWithUndo, save, Tick, toast } from './ui'
 
@@ -16,6 +19,30 @@ export const Face = ({ mood, size = 40 }: { mood: number; size?: number }) => (
     <path d={MOUTHS[mood - 1]} stroke="#232858" strokeWidth="1.500" strokeLinecap="round" strokeLinejoin="round" fill={mood === 5 ? '#fff' : 'none'} />
   </svg>
 )
+
+/** Celebrates goals that count by themselves. Call it with what is being added, before it is saved. */
+export function useGoalCheer() {
+  const { goals } = useData()
+  return (source: string, by: number) => {
+    const reached = goalsReached(goals, source, by)
+    if (reached.length) celebrate()
+    for (const g of reached) toast(`Goal reached: ${g.title}`)
+  }
+}
+
+/** Ticks or unticks a habit, and celebrates today's summit and any goal the tick completes. */
+export function useToggleHabit() {
+  const d = useData()
+  const { today } = useNow()
+  const cheer = useGoalCheer()
+  return (id: string, date: string) => {
+    if (!d.ticks.some((t) => t.id === `${id}:${date}`)) {
+      if (date === today && reachesSummit(dayScore(d.habits, d.ticks, today, d.get('weekStart')), id)) celebrate()
+      cheer(`habit:${id}`, 1)
+    }
+    save(repo.toggleTick(id, date))
+  }
+}
 
 export function MoodPicker({ date }: { date: string }) {
   const mood = useData().day(date, 'mood')
@@ -47,7 +74,7 @@ export function TodoItem({ todo, move, when }: { todo: Todo; move?: boolean; whe
   const toggle = () => {
     save(todo.repeatId ? repo.toggleRepeat(todo.repeatId, todo.date) : repo.patch('todos', todo.id, (t) => ({ done: !t.done })))
     const mine = todosOn(d.todos, d.repeats, today)
-    if (!todo.done && todo.date === today && mine.every((t) => t.done || t.id === todo.id)) { confetti(); play('cheer') }
+    if (!todo.done && todo.date === today && mine.every((t) => t.done || t.id === todo.id)) celebrate()
   }
   const stored = todo.updatedAt > 0
   const rule = d.repeats.find((r) => r.id === todo.repeatId && !r.until)
@@ -107,26 +134,31 @@ export function DayDialog({ date, onClose }: { date: string; onClose: () => void
   const d = useData()
   const { today } = useNow()
   const todos = todosOn(d.todos, d.repeats, date)
-  const plans = d.plans.filter((p) => p.date === date)
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const toggleHabit = useToggleHabit()
+  const plans = d.plans.filter((p) => p.date === date).sort((a, b) => a.time.localeCompare(b.time))
   const ticked = (id: string) => d.ticks.some((t) => t.id === `${id}:${date}`)
   const habits = d.allHabits.filter((h) => !h.archived || date < h.archived || ticked(h.id))
   return (
-    <Dialog title={longDate(date)} onClose={onClose}>
-      {date > today ? <Empty>This day hasn't happened yet. You can add its mood and journal when it comes.</Empty> : (
-        <>
-          <h3>Mood</h3><MoodPicker date={date} />
-          <h3>Journal</h3><Journal date={date} rows={4} />
-          {habits.length > 0 && <h3>Habits</h3>}
-          <ul className="list">
-            {habits.map((h) => (
-              <li key={h.id} className="item"><Tick color={h.color} on={ticked(h.id)} label={h.name} onChange={() => save(repo.toggleTick(h.id, date))} /><span>{h.emoji} {h.name}</span></li>
-            ))}
-          </ul>
-          <a className="btn small" href={`#/health/${date}`} onClick={onClose}>Water, sleep, steps and meals</a>
-        </>
-      )}
-      {todos.length > 0 && <><h3>To-dos</h3><ul className="list">{todos.map((t) => <TodoItem key={t.id} todo={t} />)}</ul></>}
-      {plans.length > 0 && <><h3>Plans</h3><ul className="list">{plans.map((p) => <li key={p.id} className="item"><i className="dot" style={{ background: p.color }} /><span>{p.time} {p.title}</span></li>)}</ul></>}
-    </Dialog>
+    <>
+      <Dialog title={longDate(date)} onClose={onClose}>
+        {date > today ? <Empty>This day hasn't happened yet. You can add its mood and journal when it comes.</Empty> : (
+          <>
+            <h3>Mood</h3><MoodPicker date={date} />
+            <h3>Journal</h3><Journal date={date} rows={4} />
+            {habits.length > 0 && <h3>Habits</h3>}
+            <ul className="list">
+              {habits.map((h) => (
+                <li key={h.id} className="item"><Tick color={h.color} on={ticked(h.id)} label={h.name} onChange={() => toggleHabit(h.id, date)} /><span>{h.emoji} {h.name}</span></li>
+              ))}
+            </ul>
+            <a className="btn small" href={`#/health/${date}`} onClick={onClose}>Water, sleep, steps and meals</a>
+          </>
+        )}
+        {todos.length > 0 && <><h3>To-dos</h3><ul className="list">{todos.map((t) => <TodoItem key={t.id} todo={t} />)}</ul></>}
+        {plans.length > 0 && <><h3>Plans</h3><AgendaList items={plans.map((p) => ({ ...p, open: () => setPlan(p) }))} /></>}
+      </Dialog>
+      {plan && <Dialog title="Edit plan" onClose={() => setPlan(null)}><PlanForm plan={plan} date={plan.date} onDone={() => setPlan(null)} /></Dialog>}
+    </>
   )
 }

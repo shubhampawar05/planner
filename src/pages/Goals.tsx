@@ -5,7 +5,7 @@ import { Blocks } from '../components/Blocks'
 import { useData } from '../components/data'
 import { PageHead } from '../components/PageHead'
 import { Dialog, Empty, Field, IconButton, removeWithUndo, save } from '../components/ui'
-import { confetti } from '../lib/confetti'
+import { celebrate } from '../lib/confetti'
 import { play } from '../lib/sound'
 import { goalPercent, totalProgress } from '../lib/stats'
 
@@ -60,7 +60,7 @@ function GoalBody({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
   const pct = goalPercent(goal)
   const bump = (dir: 1 | -1) => {
     const next = Math.min(goal.target, Math.max(0, goal.current + dir * goal.step))
-    if (dir > 0 && next === goal.target && goal.current < goal.target) { confetti(); play('cheer') } else play(dir > 0 ? 'tick' : 'untick')
+    if (dir > 0 && next === goal.target && goal.current < goal.target) celebrate(); else play(dir > 0 ? 'tick' : 'untick')
     save(repo.patch('goals', goal.id, (g) => ({ current: clean(Math.min(g.target, Math.max(0, g.current + dir * g.step))) })))
   }
   return (

@@ -3,7 +3,7 @@ import { GLASSES_PER_DAY, MEALS, WORKOUT_MINUTES, WORKOUTS } from '../config'
 import { repo } from '../db/repo'
 import { Blocks } from '../components/Blocks'
 import { useData, useNow, useWhen } from '../components/data'
-import { WaterGlass } from '../components/daily'
+import { useGoalCheer, WaterGlass } from '../components/daily'
 import { PageHead } from '../components/PageHead'
 import { AddRow, Dialog, DraftInput, EditableText, Empty, Field, IconButton, removeWithUndo, Ring, save, Stepper, Tick } from '../components/ui'
 import { addDays, fmt, shortDate, weekOf } from '../lib/dates'
@@ -48,7 +48,7 @@ function SleepDial({ date, goal }: { date: string; goal: number }) {
         <circle cx={hx} cy={hy} r="13" fill="#fff" stroke="var(--accent)" strokeWidth={value === undefined ? 1.5 : 3} />
       </svg>
       <p><span className="big-number">{value ?? '–'}</span> <span className="muted">hours · goal {goal}</span></p>
-      <button type="button" className="btn small" disabled={stored === undefined} onClick={() => save(repo.setDay(date, 'sleep', null))}>Clear</button>
+      <button type="button" className="btn small" disabled={stored === undefined} onClick={() => removeWithUndo(repo.remove({ table: 'days', ids: [`${date}:sleep`] }), 'Sleep entry')}>Clear</button>
     </div>
   )
 }
@@ -85,7 +85,7 @@ function Steps({ date, goal }: { date: string; goal: number }) {
       <Ring value={pct} size={124} width={12}><span><b className="big-number" data-testid="steps">{steps.toLocaleString('en')}</b><small>of {goal.toLocaleString('en')}</small></span></Ring>
       <div className="stack">
         <button type="button" className="btn" onClick={walk}>+1,000</button>
-        <button type="button" className="btn" disabled={!steps} onClick={() => { play('untick'); save(repo.setDay(date, 'steps', null)) }}>Reset</button>
+        <button type="button" className="btn" disabled={!steps} onClick={() => removeWithUndo(repo.remove({ table: 'days', ids: [`${date}:steps`] }), 'Step count')}>Reset</button>
       </div>
       <button type="button" className="trail" aria-label="Walk 1,000 more steps" onClick={walk}>
         <svg viewBox="0 0 300 54" aria-hidden="true">
@@ -103,6 +103,7 @@ function Workouts({ week, date, goal }: { week: string[]; date: string; goal: nu
   const { today } = useNow()
   const [type, setType] = useState(WORKOUTS[0])
   const [minutes, setMinutes] = useState(30)
+  const cheer = useGoalCheer()
   const mine = d.workouts.filter((w) => week.includes(w.date)).sort((a, b) => a.date.localeCompare(b.date))
   return (
     <div className="workouts">
@@ -110,7 +111,7 @@ function Workouts({ week, date, goal }: { week: string[]; date: string; goal: nu
       <div className="stack">
         <div className="chips" role="group" aria-label="Workout">{WORKOUTS.map((w) => <button key={w} type="button" aria-pressed={w === type} onClick={() => setType(w)}>{w}</button>)}</div>
         <div className="chips" role="group" aria-label="Length">{WORKOUT_MINUTES.map((m) => <button key={m} type="button" aria-pressed={m === minutes} onClick={() => setMinutes(m)}>{m} min</button>)}
-          <button type="button" className="btn primary" onClick={() => { play(mine.length + 1 === goal ? 'cheer' : 'tick'); save(repo.put('workouts', { date, type, minutes })) }}>Log workout</button></div>
+          <button type="button" className="btn primary" onClick={() => { play(mine.length + 1 === goal ? 'cheer' : 'tick'); cheer('workouts', 1); save(repo.put('workouts', { date, type, minutes })) }}>Log workout</button></div>
       </div>
       {mine.length ? <ul className="logged">{mine.map((w) => <li key={w.id}>{fmt(w.date, { weekday: 'short' })} · {w.type} {w.minutes}m<IconButton icon="x" label={`Delete ${w.type}, ${fmt(w.date, { weekday: 'long' })}`} onClick={() => removeWithUndo(repo.remove({ table: 'workouts', ids: [w.id] }), 'Workout')} /></li>)}</ul> : <p className="muted">No workouts logged in this week.</p>}
     </div>

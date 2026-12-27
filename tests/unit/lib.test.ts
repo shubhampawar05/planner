@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addDays, addMonths, daysInYear, monthGrid, phaseAt, weekOf } from '../../src/lib/dates'
-import { dayScore, goalNow, goalPercent, habitsKept, habitStreak, isDue, level, streak, totalProgress, weekStreak } from '../../src/lib/stats'
+import { dayScore, goalNow, goalPercent, goalsReached, habitsKept, habitStreak, isDue, level, reachesSummit, streak, totalProgress, weekStreak } from '../../src/lib/stats'
 import { parseAmount } from '../../src/lib/money'
 import { contrast, readable, THEMES } from '../../src/lib/color'
 import { plansDue } from '../../src/lib/reminders'
@@ -36,6 +36,21 @@ describe('dates', () => {
 })
 
 describe('stats', () => {
+  it('knows which tick finishes the climb', () => {
+    const [a, b] = [{ id: 'a' }, { id: 'b' }] as Habit[]
+    expect(reachesSummit({ done: 0, left: [a, b] }, 'a')).toBe(false)
+    expect(reachesSummit({ done: 1, left: [b] }, 'b')).toBe(true)
+    expect(reachesSummit({ done: 1, left: [b] }, 'c')).toBe(false)
+    expect(reachesSummit({ done: 2, left: [] }, 'c')).toBe(false) // Already at the top.
+    expect(reachesSummit({ done: 0, left: [] }, 'c')).toBe(true) // An extra habit on a day off.
+  })
+  it('finds the self-counting goals that an entry completes', () => {
+    const goal = (current: number, target: number, source?: string) => ({ current, target, source }) as Goal
+    expect(goalsReached([goal(9, 10, 'workouts')], 'workouts', 1)).toHaveLength(1)
+    expect(goalsReached([goal(8, 10, 'workouts'), goal(10, 10, 'workouts'), goal(9, 10), goal(9, 10, 'savings')], 'workouts', 1)).toHaveLength(0)
+    expect(goalsReached([goal(0.7, 0.8, 'savings')], 'savings', 0.1)).toHaveLength(1)
+    expect(goalsReached([goal(9, 10, 'savings')], 'savings', -5)).toHaveLength(0)
+  })
   it('keeps a streak alive until the day is over', () => {
     const s = new Set(['2027-01-11', '2027-01-12', '2027-01-13'])
     expect(streak(s, '2027-01-13')).toBe(3)

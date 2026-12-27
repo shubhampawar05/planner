@@ -56,6 +56,10 @@ export function dayScore(habits: Habit[], ticks: Tick[], today: string, weekStar
   return { done, total: done + left.length, left }
 }
 
+/** Whether ticking this habit finishes the day's climb. `score` is the day before the tick. */
+export const reachesSummit = (score: { done: number; left: Habit[] }, id: string): boolean =>
+  score.left.every((h) => h.id === id) && (score.left.length > 0 || score.done === 0)
+
 /**
  * Share of habit days kept, in percent, or null when there were none.
  * A habit counts from the day it was added until the day it was archived; a tick outside that still counts.
@@ -98,6 +102,10 @@ export function goalNow(g: Goal, d: { habits: Habit[]; ticks: Tick[]; deposits: 
   const habit = d.habits.find((h) => g.source === `habit:${h.id}`)
   return habit ? d.ticks.filter((t) => t.habitId === habit.id).length : g.current
 }
+
+/** Goals counting from `source` that adding `by` completes. Rounded, because money goals add up fractions. */
+export const goalsReached = (goals: Goal[], source: string, by: number): Goal[] =>
+  goals.filter((g) => g.source === source && g.current < g.target && Math.round((g.current + by) * 100) / 100 >= g.target)
 
 /** Average of all goals, each counting equally. */
 export const totalProgress = (goals: Goal[]): number =>

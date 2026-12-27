@@ -51,7 +51,7 @@ export function Reset() {
       <PageHead title="Monthly reset" stat={monthName(month).split(' ')[0]} />
       <Blocks page="reset" blocks={[
         {
-          id: 'summary', title: 'The month so far', size: 'full',
+          id: 'summary', title: month === monthOf(today) ? 'The month so far' : month < monthOf(today) ? 'The month in review' : 'The month ahead', size: 'full',
           hint: <Stepper label={monthName(month)} prev="Previous month" next="Next month" onPrev={() => setMonth(addMonths(month, -1))} onNext={() => setMonth(addMonths(month, 1))} />,
           body: (
             <>

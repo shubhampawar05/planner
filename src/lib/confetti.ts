@@ -1,6 +1,16 @@
 import { HABIT_COLORS } from '../config'
+import { play } from './sound'
 
-export function confetti() {
+let last = -Infinity
+/** Confetti and a cheer. One tap can finish two things at once, which is still one celebration. */
+export function celebrate() {
+  if (performance.now() - last < 1000) return
+  last = performance.now()
+  confetti()
+  play('cheer')
+}
+
+function confetti() {
   if (document.documentElement.dataset.motion === 'off') return
   const canvas = document.createElement('canvas')
   canvas.className = 'confetti'

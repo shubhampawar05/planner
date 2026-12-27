@@ -36,6 +36,11 @@
 - Reminders for plans and habits while the planner is open, and a monthly suggestion to back up.
 - The server compresses text files: the main script went from 460 KB to 134 KB.
 - Checks run on GitHub for pull requests and `main`.
+- Reaching the summit, and goals that count by themselves, are celebrated like finished to-dos.
+- Clearing sleep or steps offers Undo.
+- Plans can be opened from a day's pop-up.
+- Amounts stay on one line on phones, and month titles fit the month shown.
+- Before 1 January, Year in dots says when the dots start.
 
 ## Pending
 
